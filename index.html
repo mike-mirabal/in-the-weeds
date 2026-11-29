@@ -1613,6 +1613,8 @@
     word-break: break-word;
     font-size: 9px;
   }
+  
+/* Desktop 440px frame & compact button/label sizing */
 @media (min-width: 640px) {
     body {
       max-width: 440px;
@@ -1621,6 +1623,43 @@
       border-right: 1px solid #262c36;
       box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
     }
+    .shelf-row {
+      gap: 3px;
+    }
+    .shelf-group {
+      padding: 3px 3px;
+      gap: 3px;
+    }
+    .barback-btn {
+      padding: 4px 5px;
+      font-size: 7.5px;
+    }
+    .garnish-caddy {
+      min-width: 0;
+      gap: 1px;
+    }
+    .caddy-bin {
+      min-width: 0;
+      padding: 2px 2px;
+    }
+    .caddy-bin span:last-child {
+      font-size: 6px !important;
+      letter-spacing: -0.3px;
+    }
+    .glass-btn-label {
+      font-size: 5.5px;
+      letter-spacing: -0.4px;
+    }
+    .gun-btn {
+      font-size: 5.5px;
+      letter-spacing: -0.4px;
+      padding: 2px 1px;
+    }
+    .bottle-name-plate {
+      font-size: 5.8px;
+      letter-spacing: -0.35px;
+    }
+  }
   }
   
 </style>
