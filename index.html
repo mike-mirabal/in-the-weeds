@@ -1,0 +1,3998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>IN THE WEEDS — First-Person Service Well</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --amber: #f59e0b;
+    --emerald: #10b981;
+    --crimson: #ef4444;
+    --text: #f3f4f6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* SPLASH SCREEN & START LEVEL PICKER */
+  .splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.16), transparent 55%),
+      linear-gradient(180deg, #11151d 0%, #090b0f 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .splash-screen.hidden {
+    display: none;
+  }
+  .splash-panel {
+    width: 100%;
+    max-width: 400px;
+    background: #141922;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    padding: 18px 16px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .splash-kicker {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--amber);
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .splash-title {
+    margin: 2px 0 4px;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #f8fafc;
+    text-align: center;
+    line-height: 1.05;
+  }
+  .splash-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .level-picker-label {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .level-option {
+    background: #0d1118;
+    border: 1.5px solid #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 3px;
+    color: #e2e8f0;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .level-option:active { transform: scale(0.97); }
+  .level-option.active {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.14);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  }
+  .level-opt-num {
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--amber);
+  }
+  .level-opt-name {
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #f8fafc;
+  }
+  .level-opt-desc {
+    font-size: 8px;
+    color: #94a3b8;
+    line-height: 1.2;
+  }
+  .splash-start-btn {
+    width: 100%;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    color: #090d16;
+    border: 1.5px solid #fde68a;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+    transition: transform 0.08s, filter 0.12s;
+  }
+  .splash-start-btn:active { transform: scale(0.98); }
+  .splash-secondary-row {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* TOP HUD */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px;
+    background: #080a0d;
+    border-bottom: 1px solid #262c36;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .title { font-weight: 900; letter-spacing: 1px; color: var(--amber); font-size: 13px; }
+  .hud-stats { display: flex; gap: 10px; font-variant-numeric: tabular-nums; }
+  .hud-stats span { color: #9ca3af; font-size: 10px; }
+  .hud-btn {
+    background: #222731;
+    color: #e5e7eb;
+    border: 1px solid #3c4554;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* 1. OVERHEAD PASS & TICKET RAIL + COMPACT READOUTS + TOP CALLOUT BANNER */
+  .top-pass-zone {
+    background: linear-gradient(180deg, #2b323d 0%, #1c2129 60%, #111419 100%);
+    border-bottom: 2px solid #475569;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .top-pass-zone::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 7px;
+    background: linear-gradient(90deg, #475569, #94a3b8, #475569);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    z-index: 2;
+  }
+  .rail-and-readouts {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    padding: 9px 6px 5px;
+    min-height: 82px;
+  }
+  .overhead-rail {
+    flex: 1.45;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .printer-unit {
+    width: 72px;
+    min-width: 72px;
+    align-self: stretch;
+    background: linear-gradient(180deg, #27272a, #18181b);
+    border: 1.5px solid #52525b;
+    border-radius: 6px;
+    padding: 4px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    flex-shrink: 0;
+  }
+  .printer-slot {
+    width: 52px;
+    height: 4px;
+    background: #09090b;
+    border-radius: 2px;
+    margin: 2px 0;
+  }
+  .paper-slip {
+    flex: 1;
+    width: 54px;
+    min-height: 24px;
+    background: #fafaf9;
+    color: #18181b;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 2px dashed #a1a1aa;
+    text-align: center;
+    line-height: 1.15;
+    padding: 2px;
+  }
+  .printer-unit.has-ticket .paper-slip {
+    background: #fef3c7;
+    animation: feedSlip 1s infinite alternate;
+  }
+  @keyframes feedSlip { from { transform: translateY(0); } to { transform: translateY(3px); } }
+
+  .hanging-ticket {
+    min-width: 118px;
+    max-width: 155px;
+    background: #faf7ef;
+    color: #18181b;
+    font-family: "Courier New", monospace;
+    font-size: 9.5px;
+    padding: 5px 6px 4px;
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+    border-top: 4px solid var(--emerald);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .hanging-ticket:active { transform: translateY(2px); }
+  .hanging-ticket.warn { border-top-color: var(--amber); }
+  .hanging-ticket.crit { border-top-color: var(--crimson); background: #fee2e2; }
+  .t-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5px;
+    font-weight: 700;
+    border-bottom: 1px dashed #71717a;
+    padding-bottom: 2px;
+    margin-bottom: 2px;
+  }
+  .t-drink {
+    font-weight: 800;
+    line-height: 1.22;
+    white-space: nowrap;
+  }
+
+  /* COMPACT PASS READOUT CLUSTER: TIMER + LEVEL + TOTAL POINTS */
+  .pass-readouts-cluster {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .pass-metric-box {
+    min-width: 46px;
+    background: #090c10;
+    border: 1.5px solid #334155;
+    border-radius: 6px;
+    padding: 3px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.85), 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .pass-metric-box.timer-box {
+    min-width: 52px;
+  }
+  .pass-metric-box.timer-box.warn {
+    border-color: var(--amber);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+  }
+  .pass-metric-box.timer-box.crit {
+    border-color: var(--crimson);
+    background: #1f0a0d;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+  }
+  .pass-metric-box.level-box {
+    border-color: #3b82f6;
+    background: #09111f;
+  }
+  .pass-metric-box.points-box {
+    border-color: rgba(245, 158, 11, 0.75);
+    background: #141007;
+  }
+  .metric-eyebrow {
+    font-size: 6.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+  .metric-value {
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    margin: 1px 0;
+  }
+  .timer-box .metric-value { color: var(--emerald); }
+  .timer-box.warn .metric-value { color: var(--amber); }
+  .timer-box.crit .metric-value { color: #fca5a5; }
+  .level-box .metric-value { color: #93c5fd; }
+  .points-box .metric-value { color: #fde68a; font-size: 12px; }
+  .metric-sub {
+    font-size: 6.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    white-space: nowrap;
+    line-height: 1.05;
+  }
+
+  /* PROMINENT TOP STATUS / COACH BANNER DIRECTLY UNDER TICKETS */
+  .top-coach-banner {
+    margin: 0 6px 5px;
+    padding: 5px 9px;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    border-left: 4px solid var(--amber);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fef3c7;
+    text-align: center;
+    line-height: 1.25;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .top-coach-banner.success {
+    border-color: var(--emerald);
+    border-left-color: var(--emerald);
+    background: rgba(6, 78, 59, 0.65);
+    color: #d1fae5;
+  }
+  .top-coach-banner.alert {
+    border-color: var(--crimson);
+    border-left-color: var(--crimson);
+    background: rgba(127, 29, 29, 0.65);
+    color: #fee2e2;
+  }
+
+  /* 2. UPPER STATION: VESSELS (SHAKE/STIR LEFT, GLASSWARE RIGHT), GARNISH & BACKBAR */
+  .upper-station {
+    background: #141820;
+    border-bottom: 2px solid #2d3544;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .shelf-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .shelf-group-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .shelf-group-title {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.05;
+    flex-shrink: 0;
+  }
+  .shelf-group {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #262e3d;
+    border-radius: 6px;
+    padding: 3px 5px;
+  }
+  .rack-divider {
+    width: 2px;
+    align-self: stretch;
+    background: linear-gradient(180deg, transparent, #64748b, transparent);
+    margin: 2px 2px;
+    border-radius: 1px;
+  }
+  .phys-obj {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .phys-obj:active { transform: scale(0.92); }
+  .obj-tag {
+    font-size: 8px;
+    font-weight: 800;
+    color: #e2e8f0;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+
+  /* Garnish Caddy */
+  .garnish-caddy {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(180deg, #475569, #334155);
+    border: 1.5px solid #64748b;
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .caddy-bin {
+    flex: 1;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 2px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    min-width: 32px;
+  }
+  .caddy-bin:active { transform: scale(0.92); }
+
+  /* 3. CENTER WORKSPACE: DRIP MAT + ICE WELL LEFT, SODA GUN RIGHT, MIXERS BELOW */
+  .well-deck {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 6px 4px;
+    background: linear-gradient(180deg, #1b2029 0%, #101318 100%);
+    min-height: 0;
+    position: relative;
+  }
+  .well-main-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+  }
+  .well-glass-rail {
+    width: 50px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #1e2430 0%, #0f131a 100%);
+    border: 2px solid #475569;
+    border-radius: 8px;
+    padding: 3px 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 3px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .rail-title {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.1;
+    border-bottom: 1px solid #334155;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .glass-btn {
+    flex: 1;
+    border: 1.5px solid #475569;
+    border-left: 3.5px solid #94a3b8;
+    border-radius: 5px;
+    background: #18202c;
+    color: #f8fafc;
+    padding: 1px 1px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    line-height: 1.05;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.55);
+    transition: transform 0.08s, border-color 0.12s;
+  }
+  .glass-btn:active {
+    transform: scale(0.93);
+    border-color: var(--amber);
+  }
+  .glass-btn.rocks { border-left-color: #38bdf8; }
+  .glass-btn.coupe { border-left-color: #c084fc; }
+  .glass-btn.highball { border-left-color: #34d399; }
+  .glass-btn.shot { border-left-color: #fbbf24; }
+  .glass-btn-label {
+    font-size: 6.6px;
+    font-weight: 900;
+    letter-spacing: -0.2px;
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+  .garnish-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .garnish-title {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.05;
+    flex-shrink: 0;
+  }
+  .well-glass-rail .glass-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+  .well-left-col {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .drip-mat {
+    flex: 1;
+    min-height: 0;
+    background-color: #111317;
+    background-image:
+      radial-gradient(#262b35 2px, transparent 2px),
+      radial-gradient(#1c2028 2px, transparent 2px);
+    background-size: 12px 12px;
+    background-position: 0 0, 6px 6px;
+    border: 2.5px solid #2b323e;
+    border-radius: 8px;
+    padding: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    align-content: start;
+    overflow-y: auto;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.85);
+  }
+  .soda-gun-module {
+    width: 48px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #1e2430 0%, #0f131a 100%);
+    border: 2px solid #475569;
+    border-radius: 8px;
+    padding: 3px 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .gun-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 2px;
+  }
+  .gun-title {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .gun-buttons {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .gun-btn {
+    flex: 1;
+    border: 1.5px solid #475569;
+    border-radius: 5px;
+    background: #18202c;
+    color: #f8fafc;
+    font-size: 6.8px;
+    font-weight: 900;
+    letter-spacing: -0.2px;
+    padding: 2px 1px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.05;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.55);
+    transition: transform 0.08s, border-color 0.12s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gun-btn:active, .gun-btn.spraying {
+    transform: scale(0.93);
+    border-color: var(--amber);
+  }
+  .gun-btn.coke { border-left: 3.5px solid #dc2626; }
+  .gun-btn.sprite { border-left: 3.5px solid #22c55e; }
+  .gun-btn.soda { border-left: 3.5px solid #38bdf8; }
+  .gun-btn.lemonade { border-left: 3.5px solid #eab308; }
+  .ice-well {
+    height: 36px;
+    flex-shrink: 0;
+    background: linear-gradient(145deg, #475569 0%, #1e293b 100%);
+    border: 2px solid #64748b;
+    border-radius: 7px;
+    padding: 3px;
+    display: flex;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.75);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .ice-well:active { transform: scale(0.99); }
+  .ice-well.needs-refill {
+    border-color: var(--amber);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35), inset 0 3px 10px rgba(0,0,0,0.75);
+  }
+  .ice-cubes-bed {
+    flex: 1;
+    width: 100%;
+    background:
+      radial-gradient(circle at 18% 50%, rgba(224,242,254,0.85) 0%, rgba(125,211,252,0.42) 32%, transparent 38%),
+      radial-gradient(circle at 50% 45%, rgba(255,255,255,0.8) 0%, rgba(186,230,253,0.45) 30%, transparent 36%),
+      radial-gradient(circle at 82% 55%, rgba(224,242,254,0.85) 0%, rgba(56,189,248,0.38) 34%, transparent 40%),
+      linear-gradient(90deg, #0c4a6e, #082f49, #0c4a6e);
+    border-radius: 5px;
+    border: 1px solid #38bdf8;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 8px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .ice-well.needs-refill .ice-cubes-bed {
+    background: linear-gradient(90deg, #271a0c, #1c1917, #271a0c);
+    border-color: var(--amber);
+  }
+  .ice-center-action {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto;
+  }
+  .ice-label {
+    background: rgba(8, 47, 73, 0.92);
+    color: #e0f2fe;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #7dd3fc;
+    white-space: nowrap;
+  }
+  .ice-well.needs-refill .ice-label {
+    background: var(--amber);
+    color: #111827;
+    border-color: #fef3c7;
+  }
+  .ice-pct-badge {
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    font-weight: 900;
+    color: #bae6fd;
+    background: rgba(9, 13, 22, 0.88);
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    padding: 2px 6px;
+    min-width: 42px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .ice-pct-badge.low {
+    color: #fde68a;
+    border-color: var(--amber);
+  }
+  .ice-pct-badge.empty {
+    color: #fca5a5;
+    border-color: var(--crimson);
+  }
+  .mixers-row {
+    background: #141820;
+    border: 1.5px solid #2d3544;
+    border-radius: 7px;
+    padding: 3px 4px;
+    flex-shrink: 0;
+  }
+
+  .mat-vessel {
+    background: rgba(24, 29, 37, 0.94);
+    border: 2px solid #3b4454;
+    border-radius: 7px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: border-color 0.12s, transform 0.12s;
+  }
+  .mat-vessel.selected {
+    border-color: var(--amber);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+  }
+  .mat-vessel.working {
+    animation: shakeTin 0.35s ease-in-out;
+  }
+  @keyframes shakeTin {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    25% { transform: rotate(-10deg) translateY(-4px); }
+    50% { transform: rotate(10deg) translateY(2px); }
+    75% { transform: rotate(-8deg) translateY(-3px); }
+  }
+  .vessel-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+  .vessel-contents {
+    font-size: 9px;
+    color: #cbd5e1;
+    text-align: center;
+    line-height: 1.15;
+    margin: 2px 0;
+    min-height: 20px;
+  }
+  .vessel-btns {
+    display: flex;
+    width: 100%;
+    gap: 3px;
+  }
+  .m-btn {
+    flex: 1;
+    border: none;
+    border-radius: 4px;
+    padding: 3.5px 2px;
+    font-size: 8.5px;
+    font-weight: 800;
+    background: #334155;
+    color: #f8fafc;
+    cursor: pointer;
+  }
+  .m-btn.work { background: #0284c7; }
+  .m-btn.strain { background: #d97706; color: #000; }
+  .m-btn.serve { background: var(--emerald); color: #022c22; }
+  .m-btn.dump { background: #7f1d1d; color: #fecaca; flex: 0 0 20px; }
+
+  /* AUTO-JIGGER POPUP BUBBLE */
+  .jigger-bubble {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    background: #fef3c7;
+    color: #111827;
+    border: 2px solid var(--amber);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+    z-index: 120;
+    animation: jiggerFloat 0.9s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes jiggerFloat {
+    0% { opacity: 0; transform: translate(-50%, -60%) scale(0.85); }
+    20% { opacity: 1; transform: translate(-50%, -100%) scale(1.04); }
+    80% { opacity: 1; transform: translate(-50%, -135%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -160%) scale(0.95); }
+  }
+
+  /* 4. FOREGROUND SPEED RACK */
+  .speed-rack-assembly {
+    background: linear-gradient(180deg, #1b2028 0%, #0f1217 100%);
+    border-top: 2px solid #475569;
+    padding: 5px 4px 7px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .bottles-line {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    align-items: end;
+  }
+  .rail-bottle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.14s, opacity 0.15s;
+    position: relative;
+    z-index: 4;
+  }
+  .rail-bottle:active, .rail-bottle.pouring {
+    transform: translateY(-7px) rotate(-12deg);
+  }
+  .rail-bottle.empty-bottle .bottle-name-plate {
+    border-color: var(--crimson);
+    color: #fca5a5;
+    background: #1f090d;
+  }
+  .rail-bottle.low-bottle .bottle-name-plate {
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+  .bottle-name-plate {
+    font-size: 7.5px;
+    font-weight: 900;
+    letter-spacing: -0.2px;
+    color: #ffffff;
+    background: #090d16;
+    border: 1px solid #64748b;
+    border-radius: 3px;
+    padding: 1.5px 1px;
+    margin-top: 1px;
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  }
+  .rim-station-box {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .rim-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #334155, #1e293b);
+    color: #f8fafc;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.05;
+    transition: transform 0.1s, border-color 0.12s, background 0.12s;
+  }
+  .rim-btn:active { transform: scale(0.95); }
+  .rim-btn.salt {
+    background: linear-gradient(180deg, #e2e8f0, #94a3b8);
+    color: #0f172a;
+    border-color: #ffffff;
+  }
+  .rim-btn.sugar {
+    background: linear-gradient(180deg, #fef08a, #eab308);
+    color: #1c1917;
+    border-color: #fef9c3;
+  }
+  .t-rim {
+    display: inline-block;
+    margin-top: 1px;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 7.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+  }
+  .t-rim.salt {
+    background: #e2e8f0;
+    color: #0f172a;
+    border: 1px solid #64748b;
+  }
+  .t-rim.sugar {
+    background: #fef08a;
+    color: #422006;
+    border: 1px solid #ca8a04;
+  }
+  .barback-station-box {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .barback-station-title {
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.05;
+    flex-shrink: 0;
+  }
+  .barback-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+    color: #eff6ff;
+    border: 1px solid #60a5fa;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    line-height: 1;
+    transition: transform 0.1s, box-shadow 0.15s, background 0.15s;
+  }
+  .barback-btn:active { transform: scale(0.95); }
+  .barback-btn.urgent {
+    background: linear-gradient(180deg, #f59e0b, #b45309);
+    color: #090d16;
+    border-color: #fef3c7;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+    animation: barbackPulse 0.9s infinite alternate;
+  }
+  @keyframes barbackPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+  .barback-runner {
+    position: fixed;
+    left: -48px;
+    bottom: 84px;
+    z-index: 150;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.85));
+    animation: barbackSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .barback-badge {
+    background: #0f172a;
+    color: #fef3c7;
+    border: 1.5px solid var(--amber);
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 9px;
+    font-weight: 900;
+    white-space: nowrap;
+    margin-bottom: 2px;
+  }
+  @keyframes barbackSweep {
+    0% { left: -44px; transform: translateY(0) scaleX(1); opacity: 0.95; }
+    45% { left: 48%; transform: translateY(-6px) scaleX(1.04); opacity: 1; }
+    100% { left: calc(100% + 44px); transform: translateY(0) scaleX(1); opacity: 0; }
+  }
+  .steel-rail-bar {
+    height: 7px;
+    margin-top: 3px;
+    background: linear-gradient(180deg, #94a3b8 0%, #475569 50%, #1e293b 100%);
+    border-top: 1px solid #cbd5e1;
+    border-radius: 2px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.75);
+  }
+
+  /* MODAL / BIG TICKET POPUP */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 99;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: #181c24;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 82dvh;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .big-ticket-paper {
+    background: #faf7ef;
+    color: #18181b;
+    font-family: "Courier New", monospace;
+    border-radius: 4px;
+    border-top: 8px solid var(--emerald);
+    padding: 14px 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+  }
+  .big-ticket-paper.warn { border-top-color: var(--amber); }
+  .big-ticket-paper.crit { border-top-color: var(--crimson); background: #fee2e2; }
+  .big-ticket-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 15px;
+    font-weight: 900;
+    border-bottom: 2px dashed #52525b;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .big-ticket-item {
+    font-size: 16px;
+    font-weight: 900;
+    padding: 6px 0;
+    border-bottom: 1px dotted #a1a1aa;
+  }
+  .big-ticket-spec {
+    font-size: 12px;
+    font-weight: 700;
+    color: #3f3f46;
+    margin-top: 2px;
+  }
+  .spec-item {
+    border-bottom: 1px solid #2b3240;
+    padding: 7px 0;
+    font-size: 12px;
+  }
+
+  /* SPINDLE STAB ANIMATION ON TICKET COMPLETION */
+  .spindle-stab-stage {
+    position: fixed;
+    top: 38px;
+    right: 16px;
+    width: 96px;
+    height: 150px;
+    pointer-events: none;
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    animation: spindleStageOut 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes spindleStageOut {
+    0% { opacity: 0; transform: translateY(18px) scale(0.92); }
+    16% { opacity: 1; transform: translateY(0) scale(1); }
+    78% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  }
+  .spindle-base {
+    width: 56px;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #cbd5e1 0%, #64748b 55%, #334155 100%);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.75);
+    position: relative;
+    z-index: 2;
+  }
+  .spindle-spike {
+    width: 4px;
+    height: 98px;
+    margin-bottom: -2px;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
+    box-shadow: 0 0 8px rgba(226, 232, 240, 0.45);
+    position: relative;
+    z-index: 2;
+  }
+  .spindle-spike::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    border-bottom: 7px solid #f8fafc;
+  }
+  .stabbed-ticket-slip {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 78px;
+    background: #faf7ef;
+    color: #18181b;
+    font-family: "Courier New", monospace;
+    font-size: 8.5px;
+    font-weight: 900;
+    padding: 5px 6px;
+    border-radius: 3px;
+    border-top: 4px solid var(--emerald);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+    z-index: 3;
+    transform-origin: center center;
+    animation: ticketImpale 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  }
+  @keyframes ticketImpale {
+    0% {
+      opacity: 0;
+      transform: translate(-135px, -24px) rotate(-14deg) scale(1.05);
+    }
+    28% {
+      opacity: 1;
+      transform: translate(-50%, 6px) rotate(-3deg) scale(1);
+    }
+    46% {
+      opacity: 1;
+      transform: translate(-50%, 34px) rotate(1.5deg) scale(0.97);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(-50%, 34px) rotate(0deg) scale(0.97);
+    }
+  }
+
+
+  /* OVERCOOKED-STYLE BARTENDER AVATAR & STATION MOVEMENT */
+  .bartender-avatar {
+    position: fixed;
+    left: 50%;
+    top: 56%;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    margin-top: -24px;
+    pointer-events: none;
+    z-index: 115;
+    transition:
+      left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.16s ease-out;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.78));
+  }
+  .bartender-avatar.dashing {
+    transition:
+      left 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+      top 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.12s ease-out;
+  }
+  .avatar-body-rotator {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform 0.15s ease-out;
+  }
+  .bartender-avatar.act-pour .avatar-body-rotator {
+    animation: avatarPourLunges 0.26s ease-out;
+  }
+  .bartender-avatar.act-shake .avatar-body-rotator {
+    animation: avatarShakeVibe 0.38s ease-in-out;
+  }
+  .bartender-avatar.act-scoop .avatar-body-rotator {
+    animation: avatarScoopDip 0.28s ease-out;
+  }
+  .bartender-avatar.act-serve .avatar-body-rotator {
+    animation: avatarServePush 0.32s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  @keyframes avatarPourLunges {
+    0% { transform: rotate(var(--facing, 0deg)) scale(1); }
+    45% { transform: rotate(calc(var(--facing, 0deg) - 16deg)) translateY(-5px) scale(1.08); }
+    100% { transform: rotate(var(--facing, 0deg)) scale(1); }
+  }
+  @keyframes avatarShakeVibe {
+    0%, 100% { transform: rotate(var(--facing, 0deg)) translateX(0); }
+    20% { transform: rotate(calc(var(--facing, 0deg) - 18deg)) translateX(-4px); }
+    40% { transform: rotate(calc(var(--facing, 0deg) + 18deg)) translateX(4px); }
+    60% { transform: rotate(calc(var(--facing, 0deg) - 15deg)) translateX(-3px); }
+    80% { transform: rotate(calc(var(--facing, 0deg) + 15deg)) translateX(3px); }
+  }
+  @keyframes avatarScoopDip {
+    0% { transform: rotate(var(--facing, 0deg)) scale(1); }
+    50% { transform: rotate(calc(var(--facing, 0deg) + 14deg)) scale(0.92); }
+    100% { transform: rotate(var(--facing, 0deg)) scale(1.04); }
+  }
+  @keyframes avatarServePush {
+    0% { transform: rotate(var(--facing, 0deg)) scale(1); }
+    45% { transform: rotate(var(--facing, 0deg)) translateY(-8px) scale(1.16); }
+    100% { transform: rotate(var(--facing, 0deg)) scale(1); }
+  }
+  .avatar-hand-item {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #0f172a;
+    border: 1.5px solid var(--amber);
+    color: #fef3c7;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 2px 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.75);
+    white-space: nowrap;
+  }
+  .avatar-emote {
+    position: fixed;
+    pointer-events: none;
+    z-index: 125;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.9);
+    transform: translate(-50%, -50%);
+    animation: emotePop 0.65s ease-out forwards;
+  }
+  @keyframes emotePop {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+    25% { opacity: 1; transform: translate(-50%, -95%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -155%) scale(0.95); }
+  }
+  .dash-puff {
+    position: fixed;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(248,250,252,0.75) 0%, rgba(148,163,184,0.2) 70%, transparent 100%);
+    pointer-events: none;
+    z-index: 110;
+    animation: puffFade 0.42s ease-out forwards;
+  }
+  @keyframes puffFade {
+    0% { opacity: 0.85; transform: scale(0.5); }
+    100% { opacity: 0; transform: scale(1.9); }
+  }
+  .station-active-ring {
+    box-shadow: 0 0 0 2px var(--amber), 0 0 14px rgba(245, 158, 11, 0.55) !important;
+  }
+
+
+  .rail-bottle {
+    position: relative;
+  }
+  .bottle-status-bar {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    width: 4px;
+    height: 26px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.65);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    z-index: 5;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.75);
+  }
+  .bottle-status-fill {
+    width: 100%;
+    height: 100%;
+    background: #22c55e;
+    transition: height 0.2s ease, background-color 0.2s ease;
+  }
+  .rail-bottle.low-bottle .bottle-status-fill {
+    background: #f59e0b;
+  }
+  .rail-bottle.empty-bottle .bottle-status-fill {
+    height: 0% !important;
+    background: #ef4444;
+  }
+  .rail-bottle.empty-bottle {
+    opacity: 0.72;
+  }
+  .level-up-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    background: rgba(5, 8, 13, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .level-up-overlay.open {
+    display: flex;
+  }
+  .level-up-card {
+    width: 100%;
+    max-width: 360px;
+    background: linear-gradient(180deg, #161c26 0%, #0d1118 100%);
+    border: 2px solid var(--amber);
+    border-radius: 12px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.88), 0 0 24px rgba(245, 158, 11, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .level-up-kicker {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--emerald);
+    text-transform: uppercase;
+  }
+  .level-up-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #fef3c7;
+  }
+  .level-up-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+  }
+  .level-up-stats {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: space-around;
+  }
+  .level-up-btn {
+    width: 100%;
+    margin-top: 4px;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    color: #090d16;
+    border: 1.5px solid #fde68a;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+  }
+  .level-up-btn:active {
+    transform: scale(0.98);
+  }
+
+
+  @keyframes emptyBottleShake {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-4px) rotate(-3deg); }
+    40% { transform: translateX(4px) rotate(3deg); }
+    60% { transform: translateX(-3px) rotate(-2deg); }
+    80% { transform: translateX(3px) rotate(2deg); }
+  }
+  .rail-bottle.empty-shake {
+    animation: emptyBottleShake 0.34s ease-in-out;
+  }
+  .bottle-error-pill {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    background: #7f1d1d;
+    color: #fecaca;
+    border: 1.5px solid #ef4444;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 160;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.75);
+    animation: jiggerFloat 0.85s ease-out forwards;
+  }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 205;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -16px;
+    width: 9px;
+    height: 14px;
+    border-radius: 2px;
+    opacity: 0.95;
+    animation: confettiFall var(--dur, 1.5s) cubic-bezier(0.22, 0.75, 0.36, 1) var(--delay, 0s) forwards;
+  }
+  @keyframes confettiFall {
+    0% {
+      transform: translate3d(0, -10px, 0) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(var(--drift, 0px), calc(100dvh + 30px), 0) rotate(var(--spin, 540deg));
+      opacity: 0;
+    }
+  }
+
+  .game-over-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 215;
+    background: rgba(6, 8, 12, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .game-over-overlay.open {
+    display: flex;
+  }
+  .game-over-card {
+    width: 100%;
+    max-width: 360px;
+    background: linear-gradient(180deg, #1f1114 0%, #0d1016 100%);
+    border: 2px solid var(--crimson);
+    border-radius: 12px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.9), 0 0 24px rgba(239, 68, 68, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .game-over-kicker {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: #fca5a5;
+    text-transform: uppercase;
+  }
+  .game-over-title {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #fee2e2;
+  }
+  .game-over-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+  }
+  .game-over-btn {
+    width: 100%;
+    margin-top: 4px;
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    color: #ffffff;
+    border: 1.5px solid #fecaca;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+  }
+  .game-over-btn:active {
+    transform: scale(0.98);
+  }
+
+
+  .pass-metric-box.lives-box {
+    border-color: #ef4444;
+    background: #1b0a0e;
+  }
+  .lives-box .metric-value {
+    color: #fca5a5;
+    font-size: 12px;
+  }
+  .clockout-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .clockout-btn-new {
+    width: 100%;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    color: #090d16;
+    border: 1.5px solid #fde68a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+  }
+  .clockout-btn-quit {
+    width: 100%;
+    background: #271216;
+    color: #fecaca;
+    border: 1.5px solid #ef4444;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+  }
+  .clockout-btn-cancel {
+    width: 100%;
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+
+  .header-actions { display: flex; gap: 4px; align-items: center; }
+  .icon-btn {
+    background: #222731;
+    color: var(--emerald);
+    border: 1px solid #3c4554;
+    border-radius: 5px;
+    padding: 3px 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn.muted {
+    color: #94a3b8;
+    border-color: #475569;
+  }
+  .hud-btn.clockout-compact {
+    padding: 3px 6px;
+    font-size: 9.5px;
+    letter-spacing: 0.3px;
+    border-color: #f59e0b;
+    color: #fde68a;
+  }
+  .top-lives-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #1b0a0e;
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    border-radius: 999px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 900;
+  }
+  .overhead-rail {
+    flex: 1.85;
+  }
+  .hanging-ticket {
+    min-width: 142px;
+    max-width: 190px;
+  }
+  .hanging-ticket .t-drink {
+    white-space: normal;
+    word-break: break-word;
+    font-size: 9px;
+  }
+
+</style>
+</head>
+<body>
+<!-- SPLASH SCREEN -->
+<div class="splash-screen" id="splashScreen">
+  <div class="splash-panel">
+    <div>
+      <div class="splash-kicker">SERVICE WELL ARCADE</div>
+      <h1 class="splash-title">IN THE WEEDS</h1>
+      <div class="splash-sub">Beat the ticket countdown clock, hit level quotas, and keep the well moving.</div>
+    </div>
+    <div>
+      <div class="level-picker-label">Choose Starting Level</div>
+      <div class="level-grid" id="splashLevelGrid">
+        <button type="button" class="level-option active" data-lvl="1" onclick="selectStartLevel(1)">
+          <span class="level-opt-num">LV 1</span>
+          <span class="level-opt-name">Calls & Shots</span>
+          <span class="level-opt-desc">Plain shots & 2-touch calls • No repeats</span>
+        </button>
+        <button type="button" class="level-option" data-lvl="2" onclick="selectStartLevel(2)">
+          <span class="level-opt-num">LV 2</span>
+          <span class="level-opt-name">Classics</span>
+          <span class="level-opt-desc">Shaken, rimmed & garnished + calls</span>
+        </button>
+        <button type="button" class="level-option" data-lvl="3" onclick="selectStartLevel(3)">
+          <span class="level-opt-num">LV 3+</span>
+          <span class="level-opt-name">Advanced</span>
+          <span class="level-opt-desc">Stirred builds & multi-liquor shots</span>
+        </button>
+      </div>
+    </div>
+    <button type="button" class="splash-start-btn" id="splashStartBtn" onclick="startGameFromSplash()">START LEVEL 1</button>
+    <div class="splash-secondary-row">
+      <button type="button" class="hud-btn" onclick="openSpecs()">VIEW WELL SPECS</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL UP OVERLAY -->
+<div class="level-up-overlay" id="levelUpOverlay">
+  <div class="level-up-card">
+    <div class="level-up-kicker">CONGRATULATIONS</div>
+    <h2 class="level-up-title" id="levelUpTitle">LEVEL 2</h2>
+    <div class="level-up-sub" id="levelUpDesc">New cocktails & faster service unlocked.</div>
+    <div class="level-up-stats">
+      <span>PTS: <b id="levelUpPts">0</b></span>
+      <span>STREAK: <b id="levelUpStreak">0</b></span>
+      <span>SERVED: <b id="levelUpServed">0</b></span>
+    </div>
+    <button type="button" class="level-up-btn" id="levelUpStartBtn" onclick="startNextLevelFromOverlay()">START LEVEL 2</button>
+  </div>
+</div>
+
+<!-- GAME OVER OVERLAY -->
+<div class="game-over-overlay" id="gameOverOverlay">
+  <div class="game-over-card">
+    <div class="game-over-kicker">SHIFT OVER • 86'D ON THE CLOCK</div>
+    <h2 class="game-over-title">GAME OVER</h2>
+    <div class="game-over-sub" id="gameOverDesc">Time ran out before you cleared the level quota. Reset the rail and jump back on service.</div>
+    <div class="level-up-stats">
+      <span>LV: <b id="gameOverLvl">1</b></span>
+      <span>PTS: <b id="gameOverPts">0</b></span>
+      <span>SERVED: <b id="gameOverServed">0</b></span>
+    </div>
+    <button type="button" class="game-over-btn" onclick="restartShiftFromGameOver()">START AGAIN</button>
+  </div>
+</div>
+
+<header>
+  <div class="title">IN THE WEEDS</div>
+  <div class="hud-stats">
+    <div><span>STREAK</span> <b id="streakEl">0</b></div>
+    <div><span>SERVED</span> <b id="servedEl">0</b></div>
+    <div class="top-lives-pill" title="Lives remaining">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2.5c-3.3 0-10 1.7-10 5V22h20v-2.5c0-3.3-6.7-5-10-5z"/>
+      </svg>
+      <b id="topLivesEl">3/3</b>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="icon-btn" id="bgmBtn" onclick="toggleBgm()" aria-label="Toggle Sound">
+      <svg id="soundIconSvg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path id="soundWavesPath" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+    <button type="button" class="hud-btn" onclick="openSpecs()">SPECS</button>
+    <button type="button" class="hud-btn clockout-compact" id="clockOutBtn" onclick="openClockOutModal()">OUT</button>
+  </div>
+</header>
+
+<!-- 1. OVERHEAD PASS: PRINTER + TICKET RAIL + COMPACT TIMER / LEVEL / TOTAL POINTS + TOP CALLOUT BANNER -->
+<div class="top-pass-zone">
+  <div class="rail-and-readouts">
+    <div class="overhead-rail" id="ticketRail">
+      <div class="printer-unit has-ticket" id="printerUnit" onclick="pullTicket()">
+        <div style="font-size:7px;font-weight:800;color:#94a3b8;">PRINTER</div>
+        <div class="printer-slot"></div>
+        <div class="paper-slip" id="slipText">TAP<br>TICKET</div>
+      </div>
+    </div>
+    <div class="pass-readouts-cluster">
+      <div class="pass-metric-box timer-box" id="passTimerBox">
+        <div class="metric-eyebrow">CLOCK</div>
+        <div class="metric-value" id="passTimerReadout">--:--</div>
+        <div class="metric-sub" id="passTimerSub">NO TIX</div>
+      </div>
+      <div class="pass-metric-box level-box">
+        <div class="metric-eyebrow">LEVEL</div>
+        <div class="metric-value" id="levelDisplay">1</div>
+        <div class="metric-sub" id="levelSub">0/3 LV2</div>
+      </div>
+      <div class="pass-metric-box points-box">
+        <div class="metric-eyebrow">PTS</div>
+        <div class="metric-value" id="pointsDisplay">0</div>
+        <div class="metric-sub" id="pointsSub">TOTAL</div>
+      </div>
+
+    </div>
+  </div>
+  <div class="top-coach-banner" id="coachStrip">Tap printer slip to pull ticket. Tap any hanging ticket to inspect full order.</div>
+</div>
+
+<!-- 2. UPPER STATION: SHAKE & STIR (LEFT) | GLASSWARE (RIGHT) + GARNISH CADDY -->
+<div class="upper-station">
+  <div class="shelf-row">
+    <div class="shelf-group-wrap">
+      <div class="shelf-group-title">BUILD</div>
+      <div class="shelf-group" id="vesselRack"></div>
+    </div>
+    <div class="rim-station-box">
+      <div class="barback-station-title">RIM</div>
+      <button type="button" class="rim-btn" id="rimBtn" onclick="cycleRim(this)">
+        <span>🧂</span>
+        <span id="rimBtnLabel">RIM</span>
+      </button>
+    </div>
+    <div class="barback-station-box">
+      <div class="barback-station-title">BAR BACK</div>
+      <button class="barback-btn" id="barbackBtn" onclick="callBarback()"><span>🪣</span><span>REFILL</span></button>
+    </div>
+    <div class="garnish-wrap">
+      <div class="garnish-title">GARNISH</div>
+      <div class="garnish-caddy" id="garnishCaddy"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. CENTER SERVICE WELL: DRIP MAT + ICE WELL LEFT, SODA GUN RIGHT, MIXERS BELOW -->
+<div class="well-deck">
+  <div class="well-main-row">
+    <div class="well-glass-rail" id="wellGlassRail"></div>
+    <div class="well-left-col">
+      <div class="drip-mat" id="dripMat"></div>
+      <div class="ice-well" id="iceWell" onclick="scoopIce()">
+        <div class="ice-cubes-bed">
+          <span class="ice-pct-badge" id="icePctBadge">100%</span>
+          <div class="ice-center-action">
+            <span style="font-size:14px;" id="iceIcon">🧊</span>
+            <span class="ice-label" id="iceLabel">SCOOP ICE</span>
+          </div>
+          <span style="width:42px;"></span>
+        </div>
+      </div>
+    </div>
+    <div class="soda-gun-module" id="sodaGunModule">
+      <div class="gun-header">
+        <span style="font-size:10px;line-height:1;">🔫</span>
+        <span class="gun-title">GUN</span>
+      </div>
+      <div class="gun-buttons" id="sodaGunButtons"></div>
+    </div>
+  </div>
+  <div class="mixers-row">
+    <div class="bottles-line" id="backbarShelf"></div>
+  </div>
+</div>
+
+<!-- 4. FOREGROUND SPEED RACK (LIQUORS) -->
+<div class="speed-rack-assembly">
+  <div class="bottles-line" id="speedRackBottles"></div>
+  <div class="steel-rail-bar"></div>
+</div>
+
+<!-- OVERCOOKED-STYLE BARTENDER AVATAR -->
+<div class="bartender-avatar" id="bartenderAvatar" style="--facing: 0deg;">
+  <div class="avatar-body-rotator" id="avatarRotator">
+    <svg width="48" height="48" viewBox="0 0 64 64">
+      <!-- Shadow / Floor Base Ring -->
+      <ellipse cx="32" cy="36" rx="20" ry="16" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <!-- Left & Right Shoulders / Rolled Sleeves -->
+      <rect x="11" y="24" width="10" height="16" rx="5" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+      <rect x="43" y="24" width="10" height="16" rx="5" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+      <!-- Hands reaching forward -->
+      <circle cx="15" cy="19" r="5" fill="#f1c27d" stroke="#1e293b" stroke-width="1.8"/>
+      <circle cx="49" cy="19" r="5" fill="#f1c27d" stroke="#1e293b" stroke-width="1.8"/>
+      <!-- Torso / Crisp White Shirt + Dark Bar Apron -->
+      <rect x="17" y="21" width="30" height="24" rx="9" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+      <path d="M19 25 L45 25 L43 44 Q32 47 21 44 Z" fill="#1e293b"/>
+      <!-- Apron Brass Buckle / Towel Loop -->
+      <line x1="21" y1="33" x2="43" y2="33" stroke="#f59e0b" stroke-width="2"/>
+      <rect x="40" y="34" width="5" height="9" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1"/>
+      <!-- Head (Top-Down) -->
+      <circle cx="32" cy="29" r="11" fill="#f1c27d" stroke="#1e293b" stroke-width="2"/>
+      <!-- Hair / Flat Cap -->
+      <path d="M21 30 Q21 19 32 19 Q43 19 43 30 Q38 26 32 26 Q26 26 21 30 Z" fill="#334155"/>
+      <!-- Eyes looking toward target station -->
+      <circle cx="28.5" cy="22.5" r="1.5" fill="#0f172a"/>
+      <circle cx="35.5" cy="22.5" r="1.5" fill="#0f172a"/>
+    </svg>
+    <div class="avatar-hand-item" id="avatarHandItem">🍸</div>
+  </div>
+</div>
+
+<!-- MODAL FOR BIG TICKET OR RECIPE SPECS -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+const RECIPES = [
+  {
+    name: "Old Fashioned",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Orange Peel",
+    ingredients: ["Bourbon", "Simple", "Angostura"]
+  },
+  {
+    name: "Margarita",
+    glass: "Rocks",
+    method: "Shake",
+    iced: true,
+    garnish: "Lime Wheel",
+    ingredients: ["Tequila", "Triple Sec", "Lime", "Agave"]
+  },
+  {
+    name: "Daiquiri",
+    glass: "Coupe",
+    method: "Shake",
+    iced: false,
+    garnish: "Lime Wheel",
+    ingredients: ["Rum", "Lime", "Simple"]
+  },
+  {
+    name: "Negroni",
+    glass: "Rocks",
+    method: "Stir",
+    iced: true,
+    garnish: "Orange Peel",
+    ingredients: ["Gin", "Campari", "Vermouth"]
+  },
+  {
+    name: "Boulevardier",
+    glass: "Rocks",
+    method: "Stir",
+    iced: true,
+    garnish: "Orange Peel",
+    ingredients: ["Bourbon", "Campari", "Vermouth"]
+  },
+  {
+    name: "Manhattan",
+    glass: "Coupe",
+    method: "Stir",
+    iced: false,
+    garnish: "Cherry",
+    ingredients: ["Rye", "Vermouth", "Angostura"]
+  },
+  {
+    name: "Gimlet",
+    glass: "Coupe",
+    method: "Shake",
+    iced: false,
+    garnish: "Lime Wheel",
+    ingredients: ["Gin", "Lime", "Simple"]
+  },
+  {
+    name: "Whiskey Sour",
+    glass: "Rocks",
+    method: "Shake",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Bourbon", "Lemon", "Simple"]
+  },
+  {
+    name: "Sidecar",
+    glass: "Coupe",
+    method: "Shake",
+    iced: false,
+    garnish: "Lemon Twist",
+    ingredients: ["Bourbon", "Triple Sec", "Lemon"]
+  },
+  {
+    name: "Tom Collins",
+    glass: "Highball",
+    method: "Shake",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Gin", "Lemon", "Simple", "Soda"]
+  },
+  {
+    name: "Vodka Soda",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Lime Wheel",
+    ingredients: ["Vodka", "Soda"]
+  },
+  {
+    name: "Rum & Coke",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Lime Wheel",
+    ingredients: ["Rum", "Coke"]
+  },
+  {
+    name: "Whiskey Coke",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Bourbon", "Coke"]
+  },
+  {
+    name: "Vodka Sprite",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Lime Wheel",
+    ingredients: ["Vodka", "Sprite"]
+  },
+  {
+    name: "Gin Fizz",
+    glass: "Highball",
+    method: "Shake",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Gin", "Lemon", "Simple", "Soda"]
+  },
+  {
+    name: "Shirley Temple",
+    glass: "Highball",
+    method: "Build",
+    iced: true,
+    garnish: "Cherry",
+    ingredients: ["Sprite", "Grenadine"]
+  },
+  {
+    name: "Roy Rogers",
+    glass: "Highball",
+    method: "Build",
+    iced: true,
+    garnish: "Cherry",
+    ingredients: ["Coke", "Grenadine"]
+  },
+  {
+    name: "Lynchburg Lem.",
+    glass: "Highball",
+    method: "Shake",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Bourbon", "Triple Sec", "Lemon", "Sprite"]
+  },
+  {
+    name: "Vodka Lemonade",
+    glass: "Rocks",
+    method: "Build",
+    iced: true,
+    garnish: "Lemon Twist",
+    ingredients: ["Vodka", "Lemonade"]
+  },
+  {
+    name: "Tequila Shot",
+    glass: "Shot",
+    method: "Build",
+    iced: false,
+    garnish: "Lime Wheel",
+    ingredients: ["Tequila"]
+  },
+  {
+    name: "Whiskey Shot",
+    glass: "Shot",
+    method: "Build",
+    iced: false,
+    garnish: null,
+    ingredients: ["Bourbon"]
+  },
+  {
+    name: "Vodka Shot",
+    glass: "Shot",
+    method: "Build",
+    iced: false,
+    garnish: null,
+    ingredients: ["Vodka"]
+  },
+  {
+    name: "Rum Shot",
+    glass: "Shot",
+    method: "Build",
+    iced: false,
+    garnish: null,
+    ingredients: ["Rum"]
+  },
+  {
+    name: "Kamikaze Shot",
+    glass: "Shot",
+    method: "Shake",
+    iced: false,
+    garnish: "Lime Wheel",
+    ingredients: ["Vodka", "Triple Sec", "Lime"]
+  },
+  {
+    name: "Lemon Drop Shot",
+    glass: "Shot",
+    method: "Shake",
+    iced: false,
+    garnish: "Lemon Slice",
+    ingredients: ["Vodka", "Lemon", "Simple"]
+  }
+];
+
+const AUTO_JIGGER_OZ = {
+  "Vodka": 2.0,
+  "Gin": 2.0,
+  "Rum": 2.0,
+  "Tequila": 2.0,
+  "Bourbon": 2.0,
+  "Rye": 2.0,
+  "Triple Sec": 0.75,
+  "Campari": 1.0,
+  "Vermouth": 1.0,
+  "Lime": 0.75,
+  "Lemon": 0.75,
+  "Simple": 0.25,
+  "Agave": 0.5,
+  "Angostura": 0.25,
+  "Grenadine": 0.5,
+  "Coke": 3.5,
+  "Sprite": 3.5,
+  "Soda": 3.5,
+  "Lemonade": 3.5
+};
+
+const BOTTLE_COLORS = {
+  "Vodka": "#cbd5e1",
+  "Gin": "#7dd3fc",
+  "Rum": "#fcd34d",
+  "Tequila": "#fde047",
+  "Bourbon": "#c2590a",
+  "Rye": "#7c2d12",
+  "Triple Sec": "#fb923c",
+  "Campari": "#dc2626",
+  "Vermouth": "#7f1d1d",
+  "Lime": "#65a30d",
+  "Lemon": "#eab308",
+  "Simple": "#e2e8f0",
+  "Agave": "#f59e0b",
+  "Angostura": "#581c1c",
+  "Grenadine": "#e11d48",
+  "Coke": "#3b1810",
+  "Sprite": "#a7f3d0",
+  "Soda": "#38bdf8",
+  "Lemonade": "#fde047"
+};
+
+const SPEED_BOTTLES = [
+  { name: "Vodka", short: "VODKA", body: "#e2e8f0", label: "#38bdf8" },
+  { name: "Gin", short: "GIN", body: "#bae6fd", label: "#0284c7" },
+  { name: "Rum", short: "RUM", body: "#fef3c7", label: "#d97706" },
+  { name: "Tequila", short: "TEQUILA", body: "#fef08a", label: "#65a30d" },
+  { name: "Bourbon", short: "BOURBON", body: "#b45309", label: "#fef3c7" },
+  { name: "Rye", short: "RYE", body: "#78350f", label: "#fde68a" },
+  { name: "Triple Sec", short: "TRPL SEC", body: "#fed7aa", label: "#ea580c" }
+];
+
+const BACKBAR_BOTTLES = [
+  { name: "Simple", short: "SIMPLE", body: "#cbd5e1", label: "#ffffff" },
+  { name: "Agave", short: "AGAVE", body: "#d97706", label: "#fef3c7" },
+  { name: "Lime", short: "LIME", body: "#65a30d", label: "#ecfccb" },
+  { name: "Lemon", short: "LEMON", body: "#eab308", label: "#fef9c3" },
+  { name: "Grenadine", short: "GRENAD", body: "#e11d48", label: "#ffe4e6" },
+  { name: "Angostura", short: "BITTERS", body: "#7f1d1d", label: "#fef08a" },
+  { name: "Campari", short: "CAMPARI", body: "#ef4444", label: "#fef2f2" },
+  { name: "Vermouth", short: "VERMTH", body: "#450a0a", label: "#fca5a5" }
+];
+
+const SODA_GUN_BUTTONS = [
+  { name: "Coke", label: "COKE", cls: "coke" },
+  { name: "Sprite", label: "SPRITE", cls: "sprite" },
+  { name: "Soda", label: "SODA", cls: "soda" },
+  { name: "Lemonade", label: "LEMNADE", cls: "lemonade" }
+];
+
+const GARNISH_ITEMS = [
+  { name: "Lime Wheel", icon: "🟢", label: "LIME" },
+  { name: "Lemon Twist", icon: "🍋", label: "LEMON" },
+  { name: "Orange Peel", icon: "🍊", label: "ORANGE" },
+  { name: "Cherry", icon: "🍒", label: "CHERRY" }
+];
+
+const INITIAL_BOTTLE_LEVELS = {
+  "Vodka": 100,
+  "Gin": 100,
+  "Rum": 100,
+  "Tequila": 100,
+  "Bourbon": 100,
+  "Rye": 100,
+  "Triple Sec": 100,
+  "Campari": 100,
+  "Vermouth": 100,
+  "Lime": 100,
+  "Lemon": 100,
+  "Simple": 100,
+  "Agave": 100,
+  "Angostura": 100,
+  "Grenadine": 100
+};
+
+const LV1_RECIPES = [
+  "Tequila Shot",
+  "Vodka Shot",
+  "Whiskey Shot",
+  "Rum Shot",
+  "Vodka Soda",
+  "Rum & Coke",
+  "Whiskey Coke",
+  "Vodka Sprite",
+  "Vodka Lemonade",
+  "Shirley Temple",
+  "Roy Rogers"
+];
+
+const LV2_CLASSICS = [
+  "Margarita",
+  "Daiquiri",
+  "Gimlet",
+  "Whiskey Sour",
+  "Sidecar",
+  "Tom Collins",
+  "Gin Fizz"
+];
+
+const LV3_ADVANCED = [
+  "Old Fashioned",
+  "Negroni",
+  "Boulevardier",
+  "Manhattan",
+  "Lynchburg Lem.",
+  "Kamikaze Shot",
+  "Lemon Drop Shot"
+];
+
+function getPoolForLevel(lvl) {
+  if (lvl <= 1) return RECIPES.filter(r => LV1_RECIPES.includes(r.name));
+  if (lvl === 2) return RECIPES.filter(r => LV2_CLASSICS.includes(r.name));
+  return RECIPES.filter(r => LV3_ADVANCED.includes(r.name));
+}
+
+function getQuotaForLevel(lvl) {
+  return 3 + lvl * 2; // Lv 1 -> 5, Lv 2 -> 7, Lv 3 -> 9, etc.
+}
+
+function getLevelClockSec(lvl) {
+  return Math.max(60, 120 - (lvl - 1) * 10); // Lv 1 -> 120s, Lv 2 -> 110s, Lv 3 -> 100s...
+}
+
+
+
+let selectedStartLevel = 1;
+let gameStarted = false;
+let gameOverActive = false;
+
+const MAX_LIVES = 3;
+
+function getTicketBudgetSec(items, lvl) {
+  const count = Math.max(1, items.length);
+  if (lvl <= 1) {
+    return 60 + Math.max(0, count - 1) * 20;
+  }
+  if (lvl === 2) {
+    return 120 + Math.max(0, count - 2) * 30;
+  }
+  return 90 + Math.max(0, count - 2) * 25;
+}
+
+let state = {
+  wave: 1,
+  lives: MAX_LIVES,
+  levelClock: 120,
+  levelDrinksServed: 0,
+  score: 0,
+  streak: 0,
+  completed: 0,
+  queueCount: 1,
+  iceLevel: 100,
+  bottleLevels: { ...INITIAL_BOTTLE_LEVELS },
+  tickets: [],
+  vessels: [],
+  selectedVesselId: null,
+  nextTicketId: 101,
+  nextVesselId: 1
+};
+
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTone(freq = 440, dur = 0.06, type = "sine") {
+  try {
+    const ctx = ensureAudio();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.05, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+
+let bgmTimer = null;
+let bgmStep = 0;
+let bgmEnabled = true;
+
+function updateSoundIcon() {
+  const waves = document.getElementById("soundWavesPath");
+  const btn = document.getElementById("bgmBtn");
+  if (waves) {
+    waves.innerHTML = bgmEnabled
+      ? `<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`
+      : `<line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+  }
+  if (btn) {
+    btn.classList.toggle("muted", !bgmEnabled);
+  }
+}
+
+function toggleBgm() {
+  bgmEnabled = !bgmEnabled;
+  updateSoundIcon();
+  if (bgmEnabled) {
+    ensureAudio();
+    scheduleBgmTick();
+  } else if (bgmTimer) {
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+function scheduleBgmTick() {
+  if (bgmTimer) clearTimeout(bgmTimer);
+  if (!bgmEnabled) return;
+
+  // Tempo speeds up slightly each level (from ~108 BPM at Lv 1 up to ~160 BPM cap)
+  const bpm = Math.min(176, 106 + (state.wave - 1) * 9);
+  const stepMs = Math.round((60 / bpm) * 500); // eighth-note groove steps
+
+  if (audioCtx && audioCtx.state === "running") {
+    playBgmStep(bgmStep);
+    bgmStep = (bgmStep + 1) % 16;
+  }
+
+  bgmTimer = setTimeout(scheduleBgmTick, stepMs);
+}
+
+function playBgmStep(step) {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    // Volume scales subtly with level while remaining light background ambience
+    const volScale = Math.min(1.65, 1 + (state.wave - 1) * 0.08);
+    const baseGain = 0.014 * volScale;
+
+    // Warm Rhodes/marimba-like chord & bass pattern in D minor / Dorian
+    const bassNotes = [146.83, 146.83, 174.61, 164.81, 130.81, 130.81, 196.00, 164.81];
+    const arpNotes  = [293.66, 349.23, 440.00, 523.25, 440.00, 392.00, 349.23, 329.63];
+
+    if (step % 2 === 0) {
+      const bFreq = bassNotes[(step / 2) % bassNotes.length];
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bOsc.type = "sine";
+      bOsc.frequency.setValueAtTime(bFreq, now);
+      bGain.gain.setValueAtTime(0.0005, now);
+      bGain.gain.linearRampToValueAtTime(baseGain * 1.25, now + 0.015);
+      bGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.22);
+      bOsc.connect(bGain);
+      bGain.connect(ctx.destination);
+      bOsc.start(now);
+      bOsc.stop(now + 0.24);
+    }
+
+    const aFreq = arpNotes[step % arpNotes.length];
+    const aOsc = ctx.createOscillator();
+    const aFilter = ctx.createBiquadFilter();
+    const aGain = ctx.createGain();
+
+    aOsc.type = "triangle";
+    aOsc.frequency.setValueAtTime(aFreq, now);
+
+    aFilter.type = "lowpass";
+    aFilter.frequency.setValueAtTime(1100 + Math.min(1400, (state.wave - 1) * 180), now);
+
+    aGain.gain.setValueAtTime(0.0004, now);
+    aGain.gain.linearRampToValueAtTime(baseGain * 0.72, now + 0.01);
+    aGain.gain.exponentialRampToValueAtTime(0.0003, now + 0.14);
+
+    aOsc.connect(aFilter);
+    aFilter.connect(aGain);
+    aGain.connect(ctx.destination);
+    aOsc.start(now);
+    aOsc.stop(now + 0.15);
+  } catch (e) {}
+}
+
+function playPourSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const dur = 0.44;
+
+    // Filtered rushing water stream
+    const bufLen = Math.floor(ctx.sampleRate * dur);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      const t = i / ctx.sampleRate;
+      const env = Math.sin(Math.min(1, t / dur) * Math.PI);
+      const glug = 0.78 + 0.22 * Math.sin(t * 2 * Math.PI * 11);
+      ch[i] = (Math.random() * 2 - 1) * env * glug;
+    }
+    const waterSrc = ctx.createBufferSource();
+    waterSrc.buffer = noiseBuf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    // Pitch rises gently as the glass/tin fills up
+    bp.frequency.setValueAtTime(520, now);
+    bp.frequency.exponentialRampToValueAtTime(1320, now + dur);
+    bp.Q.value = 1.45;
+
+    const wGain = ctx.createGain();
+    wGain.gain.setValueAtTime(0.001, now);
+    wGain.gain.linearRampToValueAtTime(0.16, now + 0.04);
+    wGain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+
+    waterSrc.connect(bp);
+    bp.connect(wGain);
+    wGain.connect(ctx.destination);
+    waterSrc.start(now);
+    waterSrc.stop(now + dur);
+
+    // Resonant water droplet / bubble resonances inside liquid
+    const bubbleCount = 11;
+    for (let i = 0; i < bubbleCount; i++) {
+      const progress = i / bubbleCount;
+      const tHit = now + 0.03 + progress * (dur - 0.08) + (Math.random() * 0.015);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const startFreq = 420 + progress * 580 + Math.random() * 140;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(startFreq, tHit);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 1.65, tHit + 0.045);
+
+      g.gain.setValueAtTime(0.0005, tHit);
+      g.gain.linearRampToValueAtTime(0.024, tHit + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0004, tHit + 0.05);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(tHit);
+      osc.stop(tHit + 0.055);
+    }
+  } catch (e) {}
+}
+
+function playShakeIceSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const totalDur = 0.56;
+
+    // Dense icy gravel/slush rush with vigorous back-and-forth shaker strokes
+    const bufLen = Math.floor(ctx.sampleRate * totalDur);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      const t = i / ctx.sampleRate;
+      const stroke = Math.pow(Math.abs(Math.sin(t * Math.PI * 8.5)), 0.65);
+      const fade = Math.sin(Math.min(1, t / totalDur) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * (0.35 + 0.65 * stroke) * fade;
+    }
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(1500, now);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(3400, now);
+    bp.Q.value = 1.1;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.14, now);
+    nGain.gain.exponentialRampToValueAtTime(0.004, now + totalDur);
+
+    noiseSrc.connect(hp);
+    hp.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + totalDur);
+
+    // Crisp multi-cube clacks on every shake reversal
+    const reversals = [0.02, 0.08, 0.14, 0.20, 0.26, 0.32, 0.38, 0.44, 0.50];
+    reversals.forEach((t0, idx) => {
+      const cubes = 4 + (idx % 3);
+      for (let c = 0; c < cubes; c++) {
+        const hitTime = now + t0 + c * 0.011 + Math.random() * 0.006;
+        if (hitTime >= now + totalDur - 0.02) continue;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const f0 = 2100 + Math.random() * 2800;
+        osc.type = c % 2 === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(f0, hitTime);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.68, hitTime + 0.016);
+
+        g.gain.setValueAtTime(0.0005, hitTime);
+        g.gain.linearRampToValueAtTime(0.045 + Math.random() * 0.025, hitTime + 0.0015);
+        g.gain.exponentialRampToValueAtTime(0.0004, hitTime + 0.019);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(hitTime);
+        osc.stop(hitTime + 0.022);
+      }
+    });
+  } catch (e) {}
+}
+
+function playStirIceSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const totalDur = 0.38;
+
+    const bufLen = Math.floor(ctx.sampleRate * totalDur);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      const t = i / ctx.sampleRate;
+      const swirl = 0.5 + 0.5 * Math.sin(t * Math.PI * 10);
+      const env = Math.sin(Math.min(1, t / totalDur) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * swirl * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1650, now);
+    filter.Q.value = 2.2;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.05, now);
+    nGain.gain.exponentialRampToValueAtTime(0.002, now + totalDur);
+
+    src.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + totalDur);
+
+    const taps = [0.03, 0.12, 0.21, 0.30];
+    taps.forEach((t0, idx) => {
+      const hitTime = now + t0;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      const freq = 3400 + idx * 240;
+      osc.frequency.setValueAtTime(freq, hitTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.86, hitTime + 0.02);
+
+      g.gain.setValueAtTime(0.0001, hitTime);
+      g.gain.linearRampToValueAtTime(0.028, hitTime + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0005, hitTime + 0.022);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(hitTime);
+      osc.stop(hitTime + 0.024);
+    });
+  } catch (e) {}
+}
+
+function playPrinterSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const pulses = [0, 0.032, 0.064, 0.096, 0.128, 0.16, 0.192];
+    pulses.forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(1150 + (idx % 2) * 260, now + offset);
+      gain.gain.setValueAtTime(0.035, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.025);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.026);
+    });
+    const bufferSize = Math.floor(ctx.sampleRate * 0.09);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      output[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 2400;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.06, now + 0.21);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    whiteNoise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    whiteNoise.start(now + 0.21);
+    whiteNoise.stop(now + 0.3);
+  } catch (e) {}
+}
+
+function playTaDaSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 392.00, start: 0.00, dur: 0.11, type: "triangle", gain: 0.08 },
+      { freq: 523.25, start: 0.11, dur: 0.34, type: "triangle", gain: 0.09 },
+      { freq: 659.25, start: 0.11, dur: 0.34, type: "sine",     gain: 0.06 },
+      { freq: 783.99, start: 0.11, dur: 0.38, type: "sine",     gain: 0.06 }
+    ];
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      g.gain.setValueAtTime(0.001, now + n.start);
+      g.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.02);
+    });
+  } catch (e) {}
+}
+
+function showJiggerBubble(anchorEl, text) {
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+  const bubble = document.createElement("div");
+  bubble.className = "jigger-bubble";
+  bubble.textContent = text;
+  if (rect) {
+    bubble.style.left = `${Math.min(window.innerWidth - 52, Math.max(52, rect.left + rect.width / 2))}px`;
+    bubble.style.top = `${Math.max(44, rect.top - 4)}px`;
+  } else {
+    bubble.style.left = "50%";
+    bubble.style.top = "50%";
+  }
+  document.body.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 920);
+}
+
+function computeDrinkColor(ingredients) {
+  if (!ingredients || ingredients.length === 0) return null;
+  if (ingredients.includes("Coke")) return "#3b1810";
+  if (ingredients.includes("Grenadine")) return "#e11d48";
+  if (ingredients.includes("Campari")) return "#dc2626";
+  if (ingredients.includes("Vermouth") && ingredients.includes("Rye")) return "#7f1d1d";
+  if (ingredients.includes("Vermouth")) return "#991b1b";
+  if (ingredients.includes("Bourbon") || ingredients.includes("Rye")) return "#c2590a";
+  if (ingredients.includes("Agave")) return "#f59e0b";
+  if (ingredients.includes("Lime")) return "#84cc16";
+  if (ingredients.includes("Lemon") || ingredients.includes("Lemonade")) return "#eab308";
+  if (ingredients.includes("Sprite")) return "#a7f3d0";
+  if (ingredients.includes("Soda")) return "#38bdf8";
+  return BOTTLE_COLORS[ingredients[ingredients.length - 1]] || "#e2e8f0";
+}
+
+function bottleSVG(b, height = 40, fillPct = 100) {
+  const clamped = Math.max(0, Math.min(100, fillPct));
+  const uid = `bclip_${b.name.replace(/[^a-zA-Z0-9]/g, "")}_${Math.random().toString(36).slice(2, 6)}`;
+  const bottlePath = "M14 25 Q7 28 7 34 L7 63 Q7 66 10 66 L26 66 Q29 66 29 63 L29 34 Q29 28 22 25 Z";
+  const topY = 13;
+  const botY = 66;
+  const totalH = botY - topY;
+  const liquidH = (totalH * clamped) / 100;
+  const liquidY = botY - liquidH;
+
+  return `
+  <svg width="24" height="${height}" viewBox="0 0 36 68">
+    <defs>
+      <clipPath id="${uid}">
+        <rect x="6" y="${liquidY.toFixed(1)}" width="24" height="${liquidH.toFixed(1)}" />
+      </clipPath>
+    </defs>
+    <!-- Pour spout & cap -->
+    <path d="M16 1 L20 1 L19 10 L17 10 Z" fill="#cbd5e1"/>
+    <rect x="14" y="9" width="8" height="4" rx="1" fill="#1e293b"/>
+    <!-- Empty glass outline -->
+    <rect x="14" y="13" width="8" height="12" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="1.1"/>
+    <path d="${bottlePath}" fill="rgba(148,163,184,0.12)" stroke="#cbd5e1" stroke-width="1.6"/>
+    <!-- Dynamic liquid fill clipped to current level -->
+    ${clamped > 0 ? `
+      <g clip-path="url(#${uid})">
+        <rect x="14" y="13" width="8" height="12" fill="${b.body}" opacity="0.95"/>
+        <path d="${bottlePath}" fill="${b.body}" opacity="0.95"/>
+        <line x1="8" y1="${liquidY.toFixed(1)}" x2="28" y2="${liquidY.toFixed(1)}" stroke="rgba(255,255,255,0.65)" stroke-width="1.3"/>
+      </g>
+    ` : ""}
+    <!-- Bottle label -->
+    <rect x="9" y="37" width="18" height="18" rx="2" fill="${clamped > 0 ? b.label : "#1e293b"}" stroke="#475569" stroke-width="1"/>
+    <line x1="11" y1="43" x2="25" y2="43" stroke="${clamped > 0 ? "#1e293b" : "#94a3b8"}" stroke-width="1.5"/>
+    <line x1="12" y1="49" x2="24" y2="49" stroke="${clamped > 0 ? "#475569" : "#64748b"}" stroke-width="1.2"/>
+  </svg>`;
+}
+
+function garnishDot(garnish) {
+  if (!garnish) return "";
+  if (garnish.includes("Lime")) return `<circle cx="34" cy="13" r="4" fill="#65a30d" stroke="#ecfccb" stroke-width="1"/>`;
+  if (garnish.includes("Lemon")) return `<circle cx="34" cy="13" r="4.2" fill="#facc15" stroke="#fef9c3" stroke-width="1.2"/><circle cx="34" cy="13" r="2.2" fill="none" stroke="#fef08a" stroke-width="0.7"/>`;
+  if (garnish.includes("Orange")) return `<circle cx="34" cy="13" r="4" fill="#f97316" stroke="#ffedd5" stroke-width="1"/>`;
+  if (garnish.includes("Cherry")) return `<circle cx="34" cy="13" r="4" fill="#b91c1c" stroke="#fecaca" stroke-width="1"/>`;
+  return "";
+}
+
+function vesselSVG(type, fillColor = null, iced = false, garnish = null, rim = null) {
+  const uid = Math.random().toString(36).slice(2, 7);
+  if (type === "Boston Tin") {
+    return `
+    <svg width="36" height="40" viewBox="0 0 48 52">
+      <defs>
+        <linearGradient id="sg_${uid}" x1="0" x2="1">
+          <stop offset="0%" stop-color="#64748b"/>
+          <stop offset="45%" stop-color="#cbd5e1"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </linearGradient>
+      </defs>
+      <polygon points="10,8 38,8 34,48 14,48" fill="url(#sg_${uid})" stroke="#94a3b8" stroke-width="1.5"/>
+      ${iced ? `<circle cx="20" cy="14" r="3" fill="#e0f2fe"/><circle cx="27" cy="13" r="3" fill="#bae6fd"/>` : ""}
+    </svg>`;
+  }
+  if (type === "Yarai") {
+    return `
+    <svg width="36" height="40" viewBox="0 0 48 52">
+      <line x1="30" y1="2" x2="22" y2="44" stroke="#cbd5e1" stroke-width="2"/>
+      <rect x="12" y="10" width="24" height="38" rx="3" fill="rgba(186,230,253,0.18)" stroke="#7dd3fc" stroke-width="1.5"/>
+      ${fillColor ? `<rect x="14" y="23" width="20" height="23" rx="2" fill="${fillColor}" opacity="0.92"/>` : ""}
+      ${iced ? `<rect x="16" y="17" width="6" height="6" fill="#e0f2fe" opacity="0.85"/><rect x="24" y="19" width="6" height="6" fill="#bae6fd" opacity="0.85"/>` : ""}
+    </svg>`;
+  }
+  if (type === "Coupe") {
+    return `
+    <svg width="36" height="40" viewBox="0 0 48 52">
+      <path d="M10 12 Q10 28 24 28 Q38 28 38 12 Z" fill="rgba(226,232,240,0.18)" stroke="#cbd5e1" stroke-width="1.5"/>
+      ${fillColor ? `<path d="M12 16 Q12 26 24 26 Q36 26 36 16 Z" fill="${fillColor}" opacity="0.95"/>` : ""}
+      <line x1="24" y1="28" x2="24" y2="46" stroke="#cbd5e1" stroke-width="2"/>
+      <ellipse cx="24" cy="46" rx="10" ry="2.5" fill="#94a3b8"/>
+      ${garnishDot(garnish)}
+    </svg>`;
+  }
+  if (type === "Highball") {
+    return `
+    <svg width="36" height="40" viewBox="0 0 48 52">
+      <rect x="15" y="6" width="18" height="42" rx="2" fill="rgba(226,232,240,0.18)" stroke="#cbd5e1" stroke-width="1.5"/>
+      ${fillColor ? `<rect x="17" y="16" width="14" height="30" fill="${fillColor}" opacity="0.92"/>` : ""}
+      ${iced ? `<rect x="18" y="14" width="5" height="5" fill="#e0f2fe"/><rect x="24" y="20" width="5" height="5" fill="#bae6fd"/>` : ""}
+      ${garnishDot(garnish)}
+    </svg>`;
+  }
+  if (type === "Shot") {
+    return `
+    <svg width="36" height="40" viewBox="0 0 48 52">
+      <polygon points="16,22 32,22 30,46 18,46" fill="rgba(226,232,240,0.22)" stroke="#cbd5e1" stroke-width="1.6"/>
+      ${fillColor ? `<polygon points="17.5,28 30.5,28 29,43 19,43" fill="${fillColor}" opacity="0.95"/>` : ""}
+      <rect x="18" y="43" width="12" height="3" fill="rgba(203,213,225,0.45)"/>
+    </svg>`;
+  }
+  const rimStroke = rim === "Salt Rim" ? "#ffffff" : rim === "Sugar Rim" ? "#fef08a" : "#cbd5e1";
+  const rimDash = rim ? `stroke-dasharray="3 2"` : "";
+  return `
+  <svg width="36" height="40" viewBox="0 0 48 52">
+    <polygon points="11,14 37,14 34,46 14,46" fill="rgba(226,232,240,0.18)" stroke="#cbd5e1" stroke-width="1.5"/>
+    ${fillColor ? `<polygon points="13,23 35,23 33,44 15,44" fill="${fillColor}" opacity="0.95"/>` : ""}
+    ${iced ? `<rect x="16" y="19" width="7" height="7" rx="1" fill="#e0f2fe" opacity="0.85"/><rect x="24" y="21" width="7" height="7" rx="1" fill="#bae6fd" opacity="0.85"/>` : ""}
+    ${rim ? `<line x1="10.5" y1="14" x2="37.5" y2="14" stroke="${rimStroke}" stroke-width="3.2" stroke-linecap="round" ${rimDash}/>` : ""}
+    ${garnishDot(garnish)}
+  </svg>`;
+}
+
+
+const avatarState = {
+  x: window.innerWidth * 0.5,
+  y: window.innerHeight * 0.56,
+  facing: 0,
+  lastMoveAt: 0,
+  comboMoves: 0,
+  highlightedEl: null
+};
+
+function spawnDashPuff(x, y) {
+  const puff = document.createElement("div");
+  puff.className = "dash-puff";
+  puff.style.left = `${x}px`;
+  puff.style.top = `${y}px`;
+  document.body.appendChild(puff);
+  setTimeout(() => puff.remove(), 430);
+}
+
+function spawnAvatarEmote(x, y, text) {
+  const em = document.createElement("div");
+  em.className = "avatar-emote";
+  em.textContent = text;
+  em.style.left = `${x}px`;
+  em.style.top = `${y - 18}px`;
+  document.body.appendChild(em);
+  setTimeout(() => em.remove(), 660);
+}
+
+function moveBartenderTo(targetEl, opts = {}) {
+  const avatar = document.getElementById("bartenderAvatar");
+  const rotator = document.getElementById("avatarRotator");
+  const hand = document.getElementById("avatarHandItem");
+  if (!avatar || !targetEl) return;
+
+  const rect = targetEl.getBoundingClientRect();
+  // Stand slightly below/in front of top stations, or slightly above bottom racks so controls stay readable
+  const rawX = rect.left + rect.width / 2;
+  const rawY = rect.top + rect.height / 2;
+  const offsetY = rawY < window.innerHeight * 0.48 ? 22 : -22;
+  const destX = Math.min(window.innerWidth - 28, Math.max(28, rawX));
+  const destY = Math.min(window.innerHeight - 36, Math.max(54, rawY + offsetY));
+
+  const dx = destX - avatarState.x;
+  const dy = destY - avatarState.y;
+  const dist = Math.hypot(dx, dy);
+
+  const now = performance.now();
+  const isDash = now - avatarState.lastMoveAt < 850 && dist > 35;
+  avatarState.comboMoves = isDash ? avatarState.comboMoves + 1 : 0;
+  avatarState.lastMoveAt = now;
+
+  if (dist > 14) {
+    // 0 deg points UP (hands facing top of screen)
+    const angle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+    avatarState.facing = angle;
+    spawnDashPuff(avatarState.x, avatarState.y);
+    if (isDash) {
+      spawnDashPuff((avatarState.x + destX) / 2, (avatarState.y + destY) / 2);
+    }
+  }
+
+  avatar.classList.toggle("dashing", isDash);
+  avatar.style.left = `${destX}px`;
+  avatar.style.top = `${destY}px`;
+  avatar.style.setProperty("--facing", `${avatarState.facing}deg`);
+  if (rotator) {
+    rotator.style.transform = `rotate(${avatarState.facing}deg)`;
+  }
+
+  if (opts.handIcon && hand) {
+    hand.textContent = opts.handIcon;
+  }
+
+  if (avatarState.highlightedEl && avatarState.highlightedEl !== targetEl) {
+    avatarState.highlightedEl.classList.remove("station-active-ring");
+  }
+  targetEl.classList.add("station-active-ring");
+  avatarState.highlightedEl = targetEl;
+
+  if (opts.actionClass) {
+    avatar.classList.remove("act-pour", "act-shake", "act-scoop", "act-serve");
+    void avatar.offsetWidth;
+    avatar.classList.add(opts.actionClass);
+  }
+
+  if (opts.emote) {
+    spawnAvatarEmote(destX, destY, isDash && avatarState.comboMoves >= 2 ? `⚡${opts.emote}` : opts.emote);
+  }
+
+  avatarState.x = destX;
+  avatarState.y = destY;
+}
+
+function initStation() {
+  const rack = document.getElementById("vesselRack");
+  const mixItems = [
+    { type: "Boston Tin", label: "Shake" },
+    { type: "Yarai", label: "Stir" }
+  ];
+  mixItems.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "phys-obj";
+    div.innerHTML = `${vesselSVG(item.type, null, false, null)}<div class="obj-tag">${item.label}</div>`;
+    div.onclick = () => { moveBartenderTo(div, { handIcon: item.type === 'Boston Tin' ? '🥈' : '🥄', emote: item.label.toUpperCase() }); placeVesselOnMat(item.type, item.label); };
+    rack.appendChild(div);
+  });
+
+  const glassRail = document.getElementById("wellGlassRail");
+  const glasses = [
+    { type: "Rocks", label: "Rocks" },
+    { type: "Coupe", label: "Coupe" },
+    { type: "Highball", label: "Highball" },
+    { type: "Shot", label: "Shot" }
+  ];
+  if (glassRail) {
+    const gTitle = document.createElement("div");
+    gTitle.className = "rail-title";
+    gTitle.textContent = "GLASS";
+    glassRail.appendChild(gTitle);
+
+    const glassClsMap = {
+      "Rocks": "rocks",
+      "Coupe": "coupe",
+      "Highball": "highball",
+      "Shot": "shot"
+    };
+    glasses.forEach(gItem => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `glass-btn ${glassClsMap[gItem.type] || ""}`;
+      btn.innerHTML = `${vesselSVG(gItem.type, null, false, null)}<span class="glass-btn-label">${gItem.label.toUpperCase()}</span>`;
+      btn.onclick = () => {
+        moveBartenderTo(btn, { handIcon: '🥃', emote: gItem.label.toUpperCase() });
+        placeVesselOnMat(gItem.type, gItem.label);
+      };
+      glassRail.appendChild(btn);
+    });
+  }
+
+  const caddy = document.getElementById("garnishCaddy");
+  GARNISH_ITEMS.forEach(g => {
+    const bin = document.createElement("div");
+    bin.className = "caddy-bin";
+    bin.innerHTML = `<span style="font-size:13px;">${g.icon}</span><span style="font-size:7px;font-weight:800;color:#e2e8f0;">${g.label}</span>`;
+    bin.onclick = (e) => { moveBartenderTo(e.currentTarget, { handIcon: g.icon, actionClass: 'act-pour', emote: g.icon }); addGarnish(g.name, e.currentTarget); };
+    caddy.appendChild(bin);
+  });
+
+  renderBottleShelves();
+
+  const gunBox = document.getElementById("sodaGunButtons");
+  if (gunBox) {
+    SODA_GUN_BUTTONS.forEach(g => {
+      const btn = document.createElement("button");
+      btn.className = `gun-btn ${g.cls}`;
+      btn.textContent = g.label;
+      btn.onclick = () => {
+        moveBartenderTo(btn, { handIcon: '🔫', actionClass: 'act-pour', emote: '🫧' });
+        pourSodaGun(g, btn);
+      };
+      gunBox.appendChild(btn);
+    });
+  }
+
+  renderMat();
+  renderPassReadouts();
+  renderIceWell();
+  updateBarbackButton();
+}
+
+function coach(msg, tone = "normal") {
+  const el = document.getElementById("coachStrip");
+  el.textContent = msg;
+  el.classList.remove("success", "alert");
+  if (tone === "success") el.classList.add("success");
+  if (tone === "alert") el.classList.add("alert");
+}
+
+function formatClock(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function renderPassReadouts() {
+  const box = document.getElementById("passTimerBox");
+  const readout = document.getElementById("passTimerReadout");
+  const sub = document.getElementById("passTimerSub");
+
+  box.classList.remove("warn", "crit");
+
+  if (state.tickets.length > 0) {
+    const activeTicket = state.tickets.reduce((minT, t) => t.remaining < minT.remaining ? t : minT, state.tickets[0]);
+    const tSec = Math.max(0, activeTicket.remaining);
+    readout.textContent = formatClock(tSec);
+    sub.textContent = `#${activeTicket.id}`;
+    if (tSec <= 10) {
+      box.classList.add("crit");
+    } else if (tSec <= 25) {
+      box.classList.add("warn");
+    }
+  } else {
+    readout.textContent = "--:--";
+    sub.textContent = "TIX IDLE";
+  }
+
+  const quota = getQuotaForLevel(state.wave);
+  document.getElementById("levelDisplay").textContent = state.wave;
+  document.getElementById("levelSub").textContent = `${state.levelDrinksServed}/${quota} LV${state.wave + 1}`;
+  document.getElementById("pointsDisplay").textContent = state.score.toLocaleString();
+  const livesEl = document.getElementById("topLivesEl");
+  if (livesEl) livesEl.textContent = `${Math.max(0, state.lives)}/${MAX_LIVES}`;
+  document.getElementById("streakEl").textContent = state.streak;
+  document.getElementById("servedEl").textContent = state.completed;
+}
+
+let levelDeck = [];
+let levelDeckKey = "";
+let lv1AddonDeck = [];
+let usedInCurrentRound = new Set();
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function resetRoundDecks(lvl) {
+  usedInCurrentRound = new Set();
+  levelDeckKey = `${lvl}`;
+  levelDeck = shuffleArray(getPoolForLevel(lvl).map(r => r.name));
+  lv1AddonDeck = shuffleArray([...LV1_RECIPES]);
+}
+
+function drawFromDeck(deck, fallbackPoolNames) {
+  let available = deck.filter(name => !usedInCurrentRound.has(name));
+  if (available.length === 0) {
+    // Only refill if every single recipe in the pool has already been served this round
+    const refilled = shuffleArray(fallbackPoolNames);
+    deck.length = 0;
+    deck.push(...refilled);
+    available = [...deck];
+  }
+  const chosen = available[0];
+  const idx = deck.indexOf(chosen);
+  if (idx !== -1) deck.splice(idx, 1);
+  usedInCurrentRound.add(chosen);
+  return chosen;
+}
+
+function makeTicketItem(name) {
+  let rim = null;
+  let ticketNote = null;
+  if (name === "Margarita") {
+    const wantsRim = Math.random() < 0.65;
+    rim = wantsRim ? "Salt Rim" : null;
+    ticketNote = wantsRim ? "RIM" : "NO RIM";
+  } else if (name === "Tequila Shot") {
+    const wantsRim = Math.random() < 0.55;
+    const wantsLime = Math.random() < 0.65;
+    rim = wantsRim ? "Salt Rim" : null;
+    if (wantsRim && wantsLime) ticketNote = "RIM & LIME";
+    else if (!wantsRim && wantsLime) ticketNote = "LIME";
+    else ticketNote = "NO RIM";
+  } else if (name === "Lemon Drop Shot") {
+    rim = Math.random() < 0.7 ? "Sugar Rim" : null;
+  }
+  return { name, rim, ticketNote };
+}
+
+function pullTicket() {
+  const pEl = document.getElementById('printerUnit');
+  if (pEl) moveBartenderTo(pEl, { handIcon: '🧾', actionClass: 'act-scoop', emote: '🧾!' });
+  if (state.queueCount <= 0) {
+    coach("No new thermal slips waiting in printer.", "alert");
+    return;
+  }
+  state.queueCount--;
+
+  if (levelDeckKey !== `${state.wave}` || (levelDeck.length === 0 && usedInCurrentRound.size === 0)) {
+    resetRoundDecks(state.wave);
+  }
+
+  const primaryPoolNames = getPoolForLevel(state.wave).map(r => r.name);
+  const items = [];
+
+  if (state.wave <= 1) {
+    // Level 1: Single plain shot or call, never repeating in the round
+    const first = drawFromDeck(levelDeck, primaryPoolNames);
+    items.push(makeTicketItem(first));
+  } else if (state.wave === 2) {
+    // Level 2: Classic shaken/rimmed cocktail, optionally paired with a unique Lv1 call/shot on 2-drink tickets
+    const classic = drawFromDeck(levelDeck, primaryPoolNames);
+    items.push(makeTicketItem(classic));
+    if (Math.random() < 0.45) {
+      const addon = drawFromDeck(lv1AddonDeck, LV1_RECIPES);
+      items.push(makeTicketItem(addon));
+    }
+  } else {
+    // Level 3+: Advanced cocktail/multi-ingredient shot, plus optional second unique item
+    const adv = drawFromDeck(levelDeck, primaryPoolNames);
+    items.push(makeTicketItem(adv));
+    const count = state.wave >= 4 ? 3 : (Math.random() < 0.55 ? 2 : 1);
+    for (let i = 1; i < count; i++) {
+      const extraPool = i % 2 === 1 ? [...LV2_CLASSICS, ...LV1_RECIPES] : primaryPoolNames;
+      const extra = drawFromDeck(i % 2 === 1 ? lv1AddonDeck : levelDeck, extraPool);
+      items.push(makeTicketItem(extra));
+    }
+  }
+
+  const budget = getTicketBudgetSec(items, state.wave);
+  state.tickets.push({
+    id: state.nextTicketId++,
+    items,
+    remaining: budget
+  });
+  playPrinterSound();
+  updatePrinter();
+  renderTickets();
+  renderPassReadouts();
+  coach("Ticket on rail! Beat the countdown clock — tap a glass or build vessel to start.");
+}
+
+function updatePrinter() {
+  const unit = document.getElementById("printerUnit");
+  const slip = document.getElementById("slipText");
+  unit.classList.toggle("has-ticket", state.queueCount > 0);
+  slip.innerHTML = state.queueCount > 0 ? `PULL<br>(${state.queueCount})` : "READY";
+}
+
+function openBigTicket(ticketId) {
+  const t = state.tickets.find(x => x.id === ticketId);
+  if (!t) return;
+  const urgClass = t.remaining <= 8 ? "crit" : t.remaining <= 18 ? "warn" : "";
+  const card = document.getElementById("modalCard");
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <b style="color:var(--amber);font-size:13px;">TICKET DETAIL</b>
+      <button class="hud-btn" onclick="document.getElementById('modalBg').classList.remove('open')">CLOSE</button>
+    </div>
+    <div class="big-ticket-paper ${urgClass}">
+      <div class="big-ticket-head">
+        <span>TICKET #${t.id}</span>
+        <span>${formatClock(t.remaining)} (${t.remaining}s left)</span>
+      </div>
+      ${t.items.map(entry => {
+        const name = typeof entry === "string" ? entry : entry.name;
+        const rim = typeof entry === "string" ? null : entry.rim;
+        const tNote = typeof entry === "string" ? null : entry.ticketNote;
+        const rec = RECIPES.find(r => r.name === name);
+        const specHtml = rec
+          ? `
+            <div class="big-ticket-spec">${rec.ingredients.map(i => `${i} (${AUTO_JIGGER_OZ[i]} oz)`).join(" + ")}</div>
+            <div class="big-ticket-spec">${rec.glass} • ${rec.method}${rec.iced ? " + Ice" : " (Up)"}</div>
+            <div class="big-ticket-spec">Garnish: ${rec.garnish || "No Garnish"}${rim ? ` • ${rim.toUpperCase()}` : ""}</div>
+          `
+          : "";
+        return `
+          <div class="big-ticket-item">
+            <div>1x ${name}${tNote ? ` <span style="font-size:11px;background:#e2e8f0;color:#0f172a;padding:1px 5px;border-radius:3px;border:1px solid #64748b;">${tNote}</span>` : (rim ? ` <span style="font-size:12px;background:#fef08a;color:#18181b;padding:1px 5px;border-radius:3px;">${rim.toUpperCase()}</span>` : "")}</div>
+            ${specHtml}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  document.getElementById("modalBg").classList.add("open");
+}
+
+function renderTickets() {
+  const rail = document.getElementById("ticketRail");
+  const printer = document.getElementById("printerUnit");
+  rail.innerHTML = "";
+  rail.appendChild(printer);
+
+  state.tickets.forEach(t => {
+    const el = document.createElement("div");
+    el.className = "hanging-ticket" + (t.remaining <= 8 ? " crit" : t.remaining <= 18 ? " warn" : "");
+    el.onclick = () => openBigTicket(t.id);
+    el.innerHTML = `
+      <div class="t-meta"><span>#${t.id}</span><span>${t.remaining}s</span></div>
+      <div>${t.items.map(entry => {
+        const name = typeof entry === "string" ? entry : entry.name;
+        const rim = typeof entry === "string" ? null : entry.rim;
+        const tNote = typeof entry === "string" ? null : entry.ticketNote;
+        const badgeText = tNote || (rim ? rim.toUpperCase() : null);
+        const badgeCls = rim && rim.startsWith("Sugar") ? "sugar" : "salt";
+        const rimBadge = badgeText
+          ? `<div class="t-rim ${badgeCls}">${badgeText}</div>`
+          : "";
+        return `<div class="t-drink">1x ${name}${rimBadge}</div>`;
+      }).join("")}</div>
+    `;
+    rail.appendChild(el);
+  });
+}
+
+function placeVesselOnMat(type, label = type) {
+  if (state.vessels.length >= 4) {
+    coach("Drip mat holds up to 4 vessels. Dump or serve one first.", "alert");
+    return;
+  }
+  const v = {
+    id: state.nextVesselId++,
+    type,
+    label,
+    isMix: type === "Boston Tin" || type === "Yarai",
+    ingredients: [],
+    liquidColor: null,
+    iced: false,
+    methodDone: null,
+    garnish: null,
+    rim: null
+  };
+  state.vessels.push(v);
+  state.selectedVesselId = v.id;
+  playTone(400, 0.05);
+  renderMat();
+  coach(`${label} placed on drip mat. Tap bottles to auto-pour.`);
+}
+
+function getActiveVessel() {
+  return state.vessels.find(v => v.id === state.selectedVesselId) || state.vessels[0];
+}
+
+function renderBottleShelves() {
+  const bb = document.getElementById("backbarShelf");
+  if (bb) {
+    bb.style.gridTemplateColumns = `repeat(${BACKBAR_BOTTLES.length}, 1fr)`;
+    bb.innerHTML = "";
+    BACKBAR_BOTTLES.forEach(b => {
+      const pct = state.bottleLevels[b.name] ?? 100;
+      const div = document.createElement("div");
+      div.className = "rail-bottle" + (pct <= 0 ? " empty-bottle" : pct <= 25 ? " low-bottle" : "");
+      div.innerHTML = `<div class="bottle-status-bar"><div class="bottle-status-fill" style="height:${pct}%;"></div></div>${bottleSVG(b, 34, pct)}<div class="bottle-name-plate">${pct <= 0 ? "EMPTY" : b.short}</div>`;
+      div.onclick = () => {
+        moveBartenderTo(div, { handIcon: pct <= 0 ? '🫙' : '🍾', actionClass: 'act-pour', emote: pct <= 0 ? 'EMPTY!' : '💧' });
+        pourBottle(b, div);
+      };
+      bb.appendChild(div);
+    });
+  }
+
+  const sr = document.getElementById("speedRackBottles");
+  if (sr) {
+    sr.style.gridTemplateColumns = `repeat(${SPEED_BOTTLES.length}, 1fr)`;
+    sr.innerHTML = "";
+    SPEED_BOTTLES.forEach(b => {
+      const pct = state.bottleLevels[b.name] ?? 100;
+      const div = document.createElement("div");
+      div.className = "rail-bottle" + (pct <= 0 ? " empty-bottle" : pct <= 25 ? " low-bottle" : "");
+      div.innerHTML = `<div class="bottle-status-bar"><div class="bottle-status-fill" style="height:${pct}%;"></div></div>${bottleSVG(b, 42, pct)}<div class="bottle-name-plate">${pct <= 0 ? "EMPTY" : b.short}</div>`;
+      div.onclick = () => {
+        moveBartenderTo(div, { handIcon: pct <= 0 ? '🫙' : '🍾', actionClass: 'act-pour', emote: pct <= 0 ? 'EMPTY!' : '💧' });
+        pourBottle(b, div);
+      };
+      sr.appendChild(div);
+    });
+  }
+}
+
+function updateBarbackButton() {
+  const btn = document.getElementById("barbackBtn");
+  if (!btn) return;
+  const anyEmpty = Object.values(state.bottleLevels).some(v => v <= 0) || state.iceLevel <= 0;
+  const anyLow = Object.values(state.bottleLevels).some(v => v <= 25) || state.iceLevel <= 25;
+  btn.classList.toggle("urgent", anyEmpty || anyLow);
+}
+
+function callBarback() {
+  const anyEmpty = Object.values(state.bottleLevels).some(v => v < 100) || state.iceLevel < 100;
+  if (!anyEmpty) {
+    coach("All bottles and the ice well are already topped off at 100%.", "success");
+    return;
+  }
+
+  const existing = document.querySelector(".barback-runner");
+  if (existing) existing.remove();
+
+  const runner = document.createElement("div");
+  runner.className = "barback-runner";
+  runner.innerHTML = `
+    <div class="barback-badge">BARBACK RESTOCK</div>
+    <svg width="42" height="42" viewBox="0 0 64 64">
+      <circle cx="32" cy="18" r="9" fill="#f1c27d" stroke="#0f172a" stroke-width="2"/>
+      <path d="M23 16 Q32 8 41 16 Z" fill="#1d4ed8"/>
+      <rect x="20" y="28" width="24" height="22" rx="6" fill="#2563eb" stroke="#0f172a" stroke-width="2"/>
+      <rect x="42" y="31" width="14" height="16" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+      <line x1="25" y1="50" x2="22" y2="62" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+      <line x1="39" y1="50" x2="42" y2="62" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  `;
+  document.body.appendChild(runner);
+  playTone(587.33, 0.08, "triangle");
+  setTimeout(() => playTone(783.99, 0.12, "triangle"), 90);
+
+  state.bottleLevels = { ...INITIAL_BOTTLE_LEVELS };
+  state.iceLevel = 100;
+  renderBottleShelves();
+  renderIceWell();
+  updateBarbackButton();
+  coach("Barback restocked all bottles and refilled the ice well to 100%!", "success");
+
+  setTimeout(() => runner.remove(), 1200);
+}
+
+function showBottleEmptyError(el, label) {
+  if (!el) return;
+  el.classList.remove("empty-shake");
+  void el.offsetWidth;
+  el.classList.add("empty-shake");
+  setTimeout(() => el.classList.remove("empty-shake"), 360);
+
+  const rect = el.getBoundingClientRect();
+  const pill = document.createElement("div");
+  pill.className = "bottle-error-pill";
+  pill.textContent = `ERR: ${label} EMPTY`;
+  pill.style.left = `${Math.min(window.innerWidth - 58, Math.max(58, rect.left + rect.width / 2))}px`;
+  pill.style.top = `${Math.max(40, rect.top - 4)}px`;
+  document.body.appendChild(pill);
+  setTimeout(() => pill.remove(), 880);
+}
+
+function pourBottle(bottle, el) {
+  const curPct = state.bottleLevels[bottle.name] ?? 100;
+  if (curPct <= 0) {
+    playTone(170, 0.12, "sawtooth");
+    showBottleEmptyError(el, bottle.short);
+    coach(`${bottle.name} is EMPTY — locked until you hit BARBACK / REFILL.`, "alert");
+    updateBarbackButton();
+    return;
+  }
+
+  const v = getActiveVessel();
+  if (!v) {
+    coach("Tap a Glass or Shake/Stir vessel on the shelf first to place it on the mat!", "alert");
+    return;
+  }
+  el.classList.add("pouring");
+  setTimeout(() => el.classList.remove("pouring"), 200);
+
+  const oz = AUTO_JIGGER_OZ[bottle.name] ?? 0.5;
+  // ~25% drop per 1-2 pours (25% for standard pours, 34% for heavy 2 oz pours, 15% for tiny dashes/bitters)
+  const drainPct = oz >= 2.0 ? 34 : oz >= 0.5 ? 25 : 15;
+  state.bottleLevels[bottle.name] = Math.max(0, curPct - drainPct);
+
+  if (!v.ingredients.includes(bottle.name)) {
+    v.ingredients.push(bottle.name);
+  }
+  v.liquidColor = computeDrinkColor(v.ingredients);
+  showJiggerBubble(el, `${oz} oz`);
+  playPourSound();
+  renderBottleShelves();
+  updateBarbackButton();
+  renderMat();
+  coach(
+    state.bottleLevels[bottle.name] === 0
+      ? `Poured ${oz} oz ${bottle.name} — bottle now EMPTY! Call BARBACK.`
+      : `Auto-jiggered ${oz} oz ${bottle.name} into ${v.label} (${state.bottleLevels[bottle.name]}% left).`
+  );
+}
+
+function pourSodaGun(gunBtn, el) {
+  const v = getActiveVessel();
+  if (!v) {
+    coach("Place a Highball or Glass on the drip mat before pressing the soda gun!", "alert");
+    return;
+  }
+  el.classList.add("spraying");
+  setTimeout(() => el.classList.remove("spraying"), 180);
+
+  const oz = AUTO_JIGGER_OZ[gunBtn.name] ?? 3.5;
+  if (!v.ingredients.includes(gunBtn.name)) {
+    v.ingredients.push(gunBtn.name);
+  }
+  v.liquidColor = computeDrinkColor(v.ingredients);
+  showJiggerBubble(el, `${gunBtn.label} (${oz} oz)`);
+  playPourSound();
+  renderMat();
+  coach(`Topped ${v.label} with ${gunBtn.name} from the soda gun.`);
+}
+
+function renderIceWell() {
+  const well = document.getElementById("iceWell");
+  const badge = document.getElementById("icePctBadge");
+  const label = document.getElementById("iceLabel");
+  const icon = document.getElementById("iceIcon");
+  if (!well || !badge || !label || !icon) return;
+
+  badge.textContent = `${state.iceLevel}%`;
+  badge.classList.remove("low", "empty");
+  well.classList.remove("needs-refill");
+
+  if (state.iceLevel <= 0) {
+    badge.classList.add("empty");
+    well.classList.add("needs-refill");
+    icon.textContent = "🪣";
+    label.textContent = "REFILL ICE";
+  } else {
+    if (state.iceLevel <= 25) badge.classList.add("low");
+    icon.textContent = "🧊";
+    label.textContent = "SCOOP ICE";
+  }
+}
+
+function scoopIce() {
+  const iceEl = document.getElementById("iceWell");
+  if (state.iceLevel <= 0) {
+    state.iceLevel = 100;
+    if (iceEl) moveBartenderTo(iceEl, { handIcon: "🪣", actionClass: "act-scoop", emote: "100% 🧊" });
+    showJiggerBubble(iceEl, "REFILLED 100%");
+    playTone(520, 0.09, "triangle");
+    renderIceWell();
+    updateBarbackButton();
+    coach("Ice well refilled to 100%!", "success");
+    return;
+  }
+
+  if (iceEl) moveBartenderTo(iceEl, { handIcon: "🧊", actionClass: "act-scoop", emote: "❄️" });
+  const v = getActiveVessel();
+  if (!v) {
+    coach("Place a Glass or Shake/Stir vessel on the mat first before scooping ice.", "alert");
+    return;
+  }
+  v.iced = true;
+  state.iceLevel = Math.max(0, state.iceLevel - 5);
+  renderIceWell();
+  updateBarbackButton();
+  showJiggerBubble(iceEl, state.iceLevel === 0 ? "EMPTY! REFILL" : `-5% (${state.iceLevel}%)`);
+  playTone(680, 0.06, "triangle");
+  renderMat();
+  coach(
+    state.iceLevel === 0
+      ? `Scooped ice into ${v.label}. Ice bin empty — tap REFILL ICE before next scoop!`
+      : `Scooped ice into ${v.label} (Ice bin: ${state.iceLevel}%).`
+  );
+}
+
+function workVessel(id, e) {
+  e.stopPropagation();
+  const cardEl = e.currentTarget.closest('.mat-vessel');
+  if (cardEl) moveBartenderTo(cardEl, { handIcon: '🧊', actionClass: 'act-shake', emote: '💪!' });
+  const v = state.vessels.find(x => x.id === id);
+  if (!v || !v.isMix) return;
+  if (!v.iced) {
+    coach("Tap the Ice Well first to add ice before shaking or stirring!", "alert");
+    return;
+  }
+  v.methodDone = v.type === "Boston Tin" ? "Shake" : "Stir";
+  if (v.type === "Boston Tin") {
+    playShakeIceSound();
+  } else {
+    playStirIceSound();
+  }
+  renderMat(id);
+  coach(`${v.methodDone === "Shake" ? "Shaken!" : "Stirred!"} Tap STRAIN to pour into your staged glass.`, "success");
+}
+
+function strainVessel(tinId, e) {
+  e.stopPropagation();
+  const cardEl = e.currentTarget.closest('.mat-vessel');
+  if (cardEl) moveBartenderTo(cardEl, { handIcon: '🍸', actionClass: 'act-pour', emote: '✨' });
+  const tin = state.vessels.find(x => x.id === tinId);
+  const glass = state.vessels.find(x => !x.isMix && x.ingredients.length === 0);
+  if (!tin || !glass) {
+    coach("Tap an empty Rocks, Coupe, Highball, or Shot glass on the shelf first!", "alert");
+    return;
+  }
+  glass.ingredients = [...tin.ingredients];
+  glass.liquidColor = computeDrinkColor(glass.ingredients);
+  glass.methodDone = tin.methodDone;
+
+  // Remove the shaker/stirring vessel from the board once strained
+  state.vessels = state.vessels.filter(v => v.id !== tinId);
+  state.selectedVesselId = glass.id;
+  playPourSound();
+  renderMat();
+  coach(`Strained into ${glass.label} & cleared ${tin.label}. Garnish or tap SERVE!`);
+}
+
+function addGarnish(name, anchorEl) {
+  const v = getActiveVessel();
+  if (!v || v.isMix) {
+    coach("Select a glass on the drip mat to garnish it.", "alert");
+    return;
+  }
+  v.garnish = name;
+  showJiggerBubble(anchorEl, name.toUpperCase());
+  playTone(740, 0.04);
+  renderMat();
+  coach(`Garnished ${v.label} with ${name}.`);
+}
+
+function syncRimButton() {
+  const btn = document.getElementById("rimBtn");
+  const lbl = document.getElementById("rimBtnLabel");
+  if (!btn || !lbl) return;
+  const v = getActiveVessel();
+  const rim = (!v || v.isMix) ? null : v.rim;
+  btn.classList.remove("salt", "sugar");
+  if (rim === "Salt Rim") {
+    btn.classList.add("salt");
+    lbl.textContent = "SALT";
+  } else if (rim === "Sugar Rim") {
+    btn.classList.add("sugar");
+    lbl.textContent = "SUGAR";
+  } else {
+    lbl.textContent = "RIM";
+  }
+}
+
+function cycleRim(anchorEl) {
+  const v = getActiveVessel();
+  if (!v || v.isMix) {
+    coach("Select a glass on the drip mat first to apply a rim.", "alert");
+    return;
+  }
+  moveBartenderTo(anchorEl, { handIcon: "🧂", actionClass: "act-pour", emote: "RIM" });
+  const order = [null, "Salt Rim", "Sugar Rim"];
+  const next = order[(order.indexOf(v.rim || null) + 1) % order.length];
+  v.rim = next;
+  showJiggerBubble(anchorEl, next ? next.toUpperCase() : "NO RIM");
+  playTone(next ? 780 : 420, 0.05);
+  syncRimButton();
+  renderMat();
+  coach(next ? `Applied ${next} to ${v.label}.` : `Cleared rim on ${v.label}.`);
+}
+
+function dumpVessel(id, e) {
+  e.stopPropagation();
+  state.vessels = state.vessels.filter(v => v.id !== id);
+  if (state.selectedVesselId === id) state.selectedVesselId = state.vessels[0]?.id || null;
+  renderMat();
+}
+
+function playSpindleStabSound() {
+  try {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(1450, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  } catch (e) {}
+}
+
+function triggerSpindleStabAnimation(ticketId, drinkName) {
+  const existing = document.querySelector(".spindle-stab-stage");
+  if (existing) existing.remove();
+
+  const stage = document.createElement("div");
+  stage.className = "spindle-stab-stage";
+  stage.innerHTML = `
+    <div class="stabbed-ticket-slip">
+      <div>#${ticketId} ✓</div>
+      <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${drinkName}</div>
+    </div>
+    <div class="spindle-spike"></div>
+    <div class="spindle-base"></div>
+  `;
+  document.body.appendChild(stage);
+  setTimeout(() => playSpindleStabSound(), 240);
+  setTimeout(() => stage.remove(), 1180);
+}
+
+function serveGlass(id, e) {
+  e.stopPropagation();
+  const passEl = document.getElementById('ticketRail');
+  if (passEl) moveBartenderTo(passEl, { handIcon: '🍹', actionClass: 'act-serve', emote: 'ORDER UP!' });
+  const glass = state.vessels.find(v => v.id === id);
+  if (!glass) return;
+
+  if (state.tickets.length === 0) {
+    coach("Pull a ticket from the printer first!", "alert");
+    return;
+  }
+
+  let matchedTicket = null;
+  let matchedIdx = -1;
+  let matchedRec = null;
+  let matchedRim = null;
+  let matchedNote = null;
+
+  for (const t of state.tickets) {
+    for (let i = 0; i < t.items.length; i++) {
+      const entry = t.items[i];
+      const itemName = typeof entry === "string" ? entry : entry.name;
+      const itemRim = typeof entry === "string" ? null : entry.rim;
+      const itemNote = typeof entry === "string" ? null : entry.ticketNote;
+      const rec = RECIPES.find(r => r.name === itemName);
+      if (rec && rec.glass === glass.type) {
+        matchedTicket = t;
+        matchedIdx = i;
+        matchedRec = rec;
+        matchedRim = itemRim;
+        matchedNote = itemNote;
+        break;
+      }
+    }
+    if (matchedRec) break;
+  }
+
+  if (!matchedRec) {
+    matchedTicket = state.tickets[0];
+    matchedIdx = 0;
+    const firstEntry = matchedTicket.items[0];
+    const firstName = typeof firstEntry === "string" ? firstEntry : firstEntry.name;
+    matchedRim = typeof firstEntry === "string" ? null : firstEntry.rim;
+    matchedNote = typeof firstEntry === "string" ? null : firstEntry.ticketNote;
+    matchedRec = RECIPES.find(r => r.name === firstName);
+  }
+
+  const errors = [];
+  if (glass.type !== matchedRec.glass) errors.push(`Wanted ${matchedRec.glass}`);
+  const reqMethod = matchedRec.method === "Build" ? null : matchedRec.method;
+  if (reqMethod && glass.methodDone !== reqMethod) errors.push(`Needs ${matchedRec.method}`);
+  if (matchedRec.iced && !glass.iced) errors.push("Needs Ice");
+  if (!matchedRec.iced && glass.iced) errors.push("Serve Up (no ice)");
+  const expectedGarnish = matchedRec.name === "Tequila Shot"
+    ? ((matchedNote && matchedNote.includes("LIME")) ? "Lime Wheel" : null)
+    : matchedRec.garnish;
+  if (expectedGarnish !== glass.garnish) {
+    errors.push(expectedGarnish ? `Garnish: ${expectedGarnish}` : "No Lime wanted");
+  }
+  if ((matchedRim || null) !== (glass.rim || null)) {
+    errors.push(matchedRim ? `Needs ${matchedRim}` : "No Rim wanted");
+  }
+
+  const reqSet = new Set(matchedRec.ingredients);
+  const gotSet = new Set(glass.ingredients);
+  matchedRec.ingredients.forEach(ing => {
+    if (!gotSet.has(ing)) errors.push(`Missing ${ing}`);
+  });
+  glass.ingredients.forEach(ing => {
+    if (!reqSet.has(ing)) errors.push(`Wrong: ${ing}`);
+  });
+
+  state.vessels = state.vessels.filter(v => v.id !== id);
+  if (state.selectedVesselId === id) state.selectedVesselId = state.vessels[0]?.id || null;
+
+  if (errors.length === 0) {
+    const completedTicketId = matchedTicket.id;
+    matchedTicket.items.splice(matchedIdx, 1);
+    const ticketFinished = matchedTicket.items.length === 0;
+    if (ticketFinished) {
+      state.tickets = state.tickets.filter(t => t.id !== matchedTicket.id);
+      state.vessels = [];
+      state.selectedVesselId = null;
+      triggerSpindleStabAnimation(completedTicketId, matchedRec.name);
+    }
+    state.streak++;
+    state.completed++;
+    state.levelDrinksServed++;
+    const pts = 100 + state.streak * 15;
+    state.score += pts;
+    const quota = getQuotaForLevel(state.wave);
+    let leveledUp = false;
+    const nextWave = state.wave + 1;
+    if (state.levelDrinksServed >= quota) {
+      state.wave = nextWave;
+      state.levelDrinksServed = 0;
+      leveledUp = true;
+    }
+    if (state.tickets.length === 0 && state.queueCount === 0) state.queueCount = 1;
+    playTaDaSound();
+    if (leveledUp) {
+      triggerConfettiBurst();
+      coach(`🎉 CONGRATULATIONS! Level ${nextWave} cleared — celebrating!`, "success");
+      setTimeout(() => {
+        openLevelUpOverlay(nextWave, pts);
+      }, 900);
+    } else {
+      coach(
+        ticketFinished
+          ? `🎉 TICKET #${completedTicketId} CLEARED! Mat reset & stabbed (+${pts} pts)`
+          : `🎉 CONGRATULATIONS! ${matchedRec.name} served (+${pts} pts)`,
+        "success"
+      );
+    }
+  } else {
+    const failedTicketId = matchedTicket ? matchedTicket.id : null;
+    loseShiftLife(
+      `❌ SENT BACK (${matchedRec.name}): ${errors.slice(0, 2).join(" • ")}`,
+      failedTicketId
+    );
+  }
+
+  updatePrinter();
+  renderTickets();
+  renderPassReadouts();
+  renderMat();
+}
+
+function renderMat(workingId = null) {
+  const mat = document.getElementById("dripMat");
+  mat.innerHTML = "";
+  state.vessels.forEach(v => {
+    const card = document.createElement("div");
+    card.className = "mat-vessel" + (v.id === state.selectedVesselId ? " selected" : "") + (v.id === workingId ? " working" : "");
+    card.onclick = () => {
+      state.selectedVesselId = v.id;
+      moveBartenderTo(card, { handIcon: v.isMix ? '🥈' : '🥃' });
+      renderMat();
+    };
+
+    const ingText = v.ingredients.length ? v.ingredients.join(", ") : "Empty";
+    card.innerHTML = `
+      <div class="vessel-header">
+        <span>${v.label || v.type}</span>
+        <span>${v.iced ? "🧊" : ""}${v.methodDone ? "✓" : ""}${v.garnish ? "🍋" : ""}</span>
+      </div>
+      ${vesselSVG(v.type, v.liquidColor, v.iced, v.garnish, v.rim)}
+      <div class="vessel-contents">${ingText}</div>
+      <div class="vessel-btns">
+        ${v.isMix
+          ? `<button class="m-btn work" onclick="workVessel(${v.id}, event)">${v.type === "Boston Tin" ? "SHAKE" : "STIR"}</button>
+             <button class="m-btn strain" onclick="strainVessel(${v.id}, event)">STRAIN</button>`
+          : `<button class="m-btn serve" onclick="serveGlass(${v.id}, event)">SERVE</button>`
+        }
+        <button class="m-btn dump" onclick="dumpVessel(${v.id}, event)">✕</button>
+      </div>
+    `;
+    mat.appendChild(card);
+  });
+  syncRimButton();
+}
+
+function classifyRecipeCategory(r) {
+  if (r.glass === "Shot" || /Shot$/i.test(r.name)) return "Shots";
+  const callDrinks = new Set(["Vodka Soda", "Rum & Coke", "Whiskey Coke", "Vodka Sprite", "Vodka Lemonade"]);
+  if (callDrinks.has(r.name)) return "Calls & Highballs";
+  return "Cocktails";
+}
+
+function formatSpecItemDetail(r) {
+  const ingLine = r.ingredients.map(i => `${i} (${AUTO_JIGGER_OZ[i]} oz)`).join(" + ");
+  const glassLine = `${r.glass} • ${r.method}${r.iced ? " + Ice" : " (Up)"}`;
+  const garnishLine = r.garnish || "No Garnish";
+  return `
+    <div style="color:#e2e8f0;margin-top:3px;">${ingLine}</div>
+    <div style="color:#cbd5e1;margin-top:2px;">${glassLine}</div>
+    <div style="color:#94a3b8;margin-top:2px;">Garnish: ${garnishLine}</div>
+  `;
+}
+
+
+function loseShiftLife(reasonText, ticketToRemoveId = null) {
+  if (ticketToRemoveId !== null) {
+    state.tickets = state.tickets.filter(t => t.id !== ticketToRemoveId);
+  }
+  state.lives = Math.max(0, state.lives - 1);
+  state.streak = 0;
+  state.score = Math.max(0, state.score - 50);
+  renderTickets();
+  renderPassReadouts();
+  if (state.lives <= 0) {
+    playTone(130, 0.35, "sawtooth");
+    coach(`${reasonText} No lives left — shift over!`, "alert");
+    openGameOverOverlay(`${reasonText} You used all ${MAX_LIVES} lives.`);
+    return true;
+  }
+  playTone(165, 0.2, "sawtooth");
+  coach(`${reasonText} (${state.lives}/${MAX_LIVES} lives left)`, "alert");
+  if (state.tickets.length === 0 && state.queueCount === 0) {
+    state.queueCount = 1;
+    updatePrinter();
+  }
+  return false;
+}
+
+
+function openClockOutModal() {
+  ensureAudio();
+  playTone(460, 0.05, "triangle");
+  const card = document.getElementById("modalCard");
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b style="color:var(--amber);font-size:14px;">CLOCK OUT</b>
+      <button class="hud-btn" onclick="document.getElementById('modalBg').classList.remove('open')">CANCEL</button>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;line-height:1.4;">
+      End your current shift or start a fresh shift and pick your starting level.
+    </div>
+    <div class="clockout-actions">
+      <button type="button" class="clockout-btn-new" onclick="beginNewShiftLevelPicker()">START NEW SHIFT (PICK LEVEL)</button>
+      <button type="button" class="clockout-btn-quit" onclick="quitShiftToSplash()">QUIT SHIFT</button>
+      <button type="button" class="clockout-btn-cancel" onclick="document.getElementById('modalBg').classList.remove('open')">KEEP WORKING</button>
+    </div>
+  `;
+  document.getElementById("modalBg").classList.add("open");
+}
+
+function quitShiftToSplash() {
+  gameStarted = false;
+  gameOverActive = false;
+  levelPausedForOverlay = false;
+  document.getElementById("modalBg").classList.remove("open");
+  const goOverlay = document.getElementById("gameOverOverlay");
+  if (goOverlay) goOverlay.classList.remove("open");
+  const luOverlay = document.getElementById("levelUpOverlay");
+  if (luOverlay) luOverlay.classList.remove("open");
+  const splash = document.getElementById("splashScreen");
+  if (splash) splash.classList.remove("hidden");
+  playTone(330, 0.08, "sine");
+}
+
+function beginNewShiftLevelPicker() {
+  gameStarted = false;
+  gameOverActive = false;
+  levelPausedForOverlay = false;
+  document.getElementById("modalBg").classList.remove("open");
+  const goOverlay = document.getElementById("gameOverOverlay");
+  if (goOverlay) goOverlay.classList.remove("open");
+  const luOverlay = document.getElementById("levelUpOverlay");
+  if (luOverlay) luOverlay.classList.remove("open");
+  const splash = document.getElementById("splashScreen");
+  if (splash) splash.classList.remove("hidden");
+  playTone(587.33, 0.07, "triangle");
+}
+
+function openSpecs() {
+  const card = document.getElementById("modalCard");
+  const grouped = new Map();
+  [...RECIPES]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(r => {
+      const cat = classifyRecipeCategory(r);
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat).push(r);
+    });
+
+  const sectionsHtml = [...grouped.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([category, items]) => `
+      <div style="margin-top:10px;">
+        <div style="font-size:11px;font-weight:900;letter-spacing:0.6px;color:var(--amber);border-bottom:1px solid #334155;padding-bottom:3px;margin-bottom:4px;text-transform:uppercase;">${category}</div>
+        ${items.map(r => `
+          <div class="spec-item">
+            <b>${r.name}</b>
+            ${formatSpecItemDetail(r)}
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <b style="color:var(--amber);font-size:14px;">WELL SPECS & AUTO-JIGGER AMOUNTS</b>
+      <button class="hud-btn" onclick="document.getElementById('modalBg').classList.remove('open')">CLOSE</button>
+    </div>
+    ${sectionsHtml}
+  `;
+  document.getElementById("modalBg").classList.add("open");
+}
+
+function selectStartLevel(lvl) {
+  selectedStartLevel = lvl;
+  document.querySelectorAll("#splashLevelGrid .level-option").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.lvl) === lvl);
+  });
+  const startBtn = document.getElementById("splashStartBtn");
+  if (startBtn) startBtn.textContent = `START LEVEL ${lvl}`;
+  ensureAudio();
+  playTone(520 + lvl * 90, 0.05, "triangle");
+}
+
+function startGameFromSplash() {
+  state.wave = selectedStartLevel;
+  state.lives = MAX_LIVES;
+  state.levelClock = getLevelClockSec(selectedStartLevel);
+  state.levelDrinksServed = 0;
+  gameOverActive = false;
+  state.score = 0;
+  state.streak = 0;
+  state.completed = 0;
+  state.queueCount = 1;
+  state.iceLevel = 100;
+  state.bottleLevels = { ...INITIAL_BOTTLE_LEVELS };
+  state.tickets = [];
+  state.vessels = [];
+  state.selectedVesselId = null;
+  resetRoundDecks(state.wave);
+  gameStarted = true;
+
+  const splash = document.getElementById("splashScreen");
+  if (splash) splash.classList.add("hidden");
+
+  ensureAudio();
+  if (bgmEnabled) scheduleBgmTick();
+  updatePrinter();
+  renderTickets();
+  renderBottleShelves();
+  renderIceWell();
+  updateBarbackButton();
+  renderMat();
+  renderPassReadouts();
+  playTone(659.25, 0.08, "triangle");
+  coach(`Level ${state.wave} started! Pull your first ticket from the printer.`, "success");
+}
+
+
+let levelPausedForOverlay = false;
+
+function getLevelDescription(lvl) {
+  if (lvl === 2) return "Classic shaken, rimmed & garnished cocktails unlocked (plus Lv 1 calls/shots on 2-drink tickets).";
+  if (lvl === 3) return "Advanced stirred builds & multi-liquor shots (Kamikaze, Lemon Drop, Manhattan, Old Fashioned).";
+  return `Level ${lvl} rush — faster ticket timers and multi-drink orders.`;
+}
+
+function triggerConfettiBurst() {
+  const existing = document.querySelector(".confetti-layer");
+  if (existing) existing.remove();
+
+  const layer = document.createElement("div");
+  layer.className = "confetti-layer";
+  const colors = ["#f59e0b", "#10b981", "#38bdf8", "#f43f5e", "#fde047", "#c084fc"];
+  const count = 46;
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    const left = Math.random() * 100;
+    const dur = (1.15 + Math.random() * 0.75).toFixed(2) + "s";
+    const delay = (Math.random() * 0.25).toFixed(2) + "s";
+    const drift = ((Math.random() - 0.5) * 180).toFixed(0) + "px";
+    const spin = (360 + Math.random() * 540).toFixed(0) + "deg";
+    piece.style.left = `${left}%`;
+    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.setProperty("--dur", dur);
+    piece.style.setProperty("--delay", delay);
+    piece.style.setProperty("--drift", drift);
+    piece.style.setProperty("--spin", spin);
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2100);
+}
+
+function openLevelUpOverlay(nextLvl, earnedPts) {
+  levelPausedForOverlay = true;
+  const overlay = document.getElementById("levelUpOverlay");
+  const titleEl = document.getElementById("levelUpTitle");
+  const descEl = document.getElementById("levelUpDesc");
+  const ptsEl = document.getElementById("levelUpPts");
+  const streakEl = document.getElementById("levelUpStreak");
+  const servedEl = document.getElementById("levelUpServed");
+  const startBtn = document.getElementById("levelUpStartBtn");
+
+  if (titleEl) titleEl.textContent = `LEVEL ${nextLvl}`;
+  if (descEl) descEl.textContent = `${getLevelDescription(nextLvl)} (+${earnedPts} pts)`;
+  if (ptsEl) ptsEl.textContent = state.score.toLocaleString();
+  if (streakEl) streakEl.textContent = state.streak;
+  if (servedEl) servedEl.textContent = state.completed;
+  if (startBtn) startBtn.textContent = `START LEVEL ${nextLvl}`;
+  if (overlay) overlay.classList.add("open");
+}
+
+function startNextLevelFromOverlay() {
+  levelPausedForOverlay = false;
+  resetRoundDecks(state.wave);
+  state.levelClock = getLevelClockSec(state.wave);
+  const overlay = document.getElementById("levelUpOverlay");
+  if (overlay) overlay.classList.remove("open");
+  renderPassReadouts();
+  if (bgmEnabled) scheduleBgmTick();
+  playTone(659.25, 0.08, "triangle");
+  coach(`Level ${state.wave} started (${state.levelClock}s on the clock)! Pull your next ticket.`, "success");
+}
+
+function openGameOverOverlay(customMsg = null) {
+  gameOverActive = true;
+  const overlay = document.getElementById("gameOverOverlay");
+  const descEl = document.getElementById("gameOverDesc");
+  const lvlEl = document.getElementById("gameOverLvl");
+  const ptsEl = document.getElementById("gameOverPts");
+  const servedEl = document.getElementById("gameOverServed");
+  if (descEl && customMsg) descEl.textContent = customMsg;
+  if (lvlEl) lvlEl.textContent = state.wave;
+  if (ptsEl) ptsEl.textContent = state.score.toLocaleString();
+  if (servedEl) servedEl.textContent = state.completed;
+  if (overlay) overlay.classList.add("open");
+}
+
+function restartShiftFromGameOver() {
+  gameOverActive = false;
+  levelPausedForOverlay = false;
+  const overlay = document.getElementById("gameOverOverlay");
+  if (overlay) overlay.classList.remove("open");
+  state.lives = MAX_LIVES;
+  state.levelClock = getLevelClockSec(state.wave);
+  state.levelDrinksServed = 0;
+  resetRoundDecks(state.wave);
+  state.streak = 0;
+  state.queueCount = 1;
+  state.iceLevel = 100;
+  state.bottleLevels = { ...INITIAL_BOTTLE_LEVELS };
+  state.tickets = [];
+  state.vessels = [];
+  state.selectedVesselId = null;
+  updatePrinter();
+  renderTickets();
+  renderBottleShelves();
+  renderIceWell();
+  updateBarbackButton();
+  renderMat();
+  renderPassReadouts();
+  playTone(523.25, 0.08, "triangle");
+  coach(`Level ${state.wave} reset (${state.levelClock}s on the clock) — back on service!`, "success");
+}
+
+setInterval(() => {
+  if (!gameStarted || levelPausedForOverlay || gameOverActive) return;
+  if (state.tickets.length > 0) {
+    let expiredAny = false;
+    const kept = [];
+    state.tickets.forEach(t => {
+      t.remaining--;
+      if (t.remaining <= 0) {
+        expiredAny = true;
+      } else {
+        kept.push(t);
+      }
+    });
+    if (expiredAny) {
+      state.tickets = kept;
+      updatePrinter();
+      loseShiftLife("⏰ Ticket expired!", null);
+    }
+    renderTickets();
+    renderPassReadouts();
+  }
+}, 1000);
+
+setInterval(() => {
+  if (!gameStarted || levelPausedForOverlay || gameOverActive) return;
+  const maxQ = Math.min(4, 1 + Math.floor(state.wave / 2));
+  if (state.tickets.length + state.queueCount < maxQ) {
+    state.queueCount++;
+    playTone(880, 0.04);
+    updatePrinter();
+    renderPassReadouts();
+  }
+}, 8500);
+
+document.addEventListener("pointerdown", () => {
+  ensureAudio();
+  if (bgmEnabled && !bgmTimer) scheduleBgmTick();
+}, { once: false });
+
+updateSoundIcon();
+initStation();
+</script>
+</body>
+</html>
