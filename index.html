@@ -1615,7 +1615,7 @@
   }
   
 /* Desktop 640px frame & compact button/label sizing */
-  @media (min-width: 640px) {
+ @media (min-width: 640px) {
     body {
       max-width: 640px;
       margin: 0 auto;
@@ -1624,47 +1624,62 @@
       box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
     }
     .shelf-row {
-      gap: 3px;
+      gap: 6px;
     }
+    .shelf-group-wrap,
+    .rim-station-box,
+    .barback-station-box,
+    .garnish-wrap {
+      min-width: 0;
+    }
+    .shelf-group-wrap { flex: 0.95 1 0; }
+    .rim-station-box { flex: 0.52 1 0; }
+    .barback-station-box { flex: 0.88 1 0; }
+    .garnish-wrap { flex: 2.05 1 0; }
     .shelf-group {
-      padding: 3px 3px;
-      gap: 3px;
+      padding: 3px 5px;
+      gap: 5px;
     }
     .barback-btn {
-      padding: 4px 4px;
-      font-size: 7px;
-      font-weight: 700;
+      padding: 4px 6px;
+      font-size: 8.5px;
+      font-weight: 800;
     }
     .garnish-caddy {
       min-width: 0;
-      gap: 1px;
+      gap: 3px;
     }
     .caddy-bin {
       min-width: 0;
-      padding: 2px 1px;
+      padding: 2px 3px;
       overflow: hidden;
     }
     .caddy-bin span:last-child {
-      font-size: 5.2px !important;
-      font-weight: 700 !important;
-      letter-spacing: -0.4px;
+      font-size: 7.5px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .glass-btn-label {
-      font-size: 4.8px;
-      font-weight: 700;
-      letter-spacing: -0.45px;
+    .well-glass-rail,
+    .soda-gun-module {
+      width: 82px;
+      min-width: 82px;
     }
+    .glass-btn-label,
     .gun-btn {
-      font-size: 4.8px;
-      font-weight: 700;
-      letter-spacing: -0.45px;
-      padding: 2px 1px;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: -0.15px;
+      padding: 2px 3px;
     }
     .bottle-name-plate {
-      font-size: 5px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: -0.15px;
     }
+  }
   }
   
 </style>
